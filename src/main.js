@@ -57,12 +57,19 @@ function profile(p) {
 function weights() {
   if (!st.place) return Object.fromEntries(GENRES.map(g => [g, 50]))
   const w = { ...profile(st.place).w }, t = st.type ? TYPES[st.type][1] : {}
-  for (const g of GENRES) w[g] = Math.max(0, Math.min(100, (w[g] || 15) + (t[g] || 0)))
+  for (const g of GENRES) w[g] = Math.max(0, Math.min(100, (w[g] || (g === 'vals' ? 0 : 15)) + (t[g] || 0) + (g === 'tropical' && new Date().getMonth() === 11 ? 20 : 0)))
   return w
 }
 const byWeight = w => [...GENRES].sort((a, b) => w[b] - w[a])
 // géneros que no encajan con el tipo de celebración (no se preseleccionan)
-const OFF = { boda: ['parrandera', 'champeta', 'tropical', 'reggaeton', 'carranga'], empresa: ['parrandera', 'champeta', 'carranga', 'popular'], cumple: [], pueblo: [], quince: ['parrandera', 'carranga'] }
+const OFF = { boda: ['parrandera', 'champeta', 'tropical', 'reggaeton', 'carranga', 'vals'], empresa: ['parrandera', 'champeta', 'carranga', 'popular', 'vals'], cumple: ['vals'], pueblo: ['vals'], quince: ['parrandera', 'carranga'] }
+// canciones de despecho o picantes que no van en matrimonios ni quinces
+const SAD = new Set(['nadie es eterno', 'olvidala', 'obsesion', 'propuesta indecente', 'dulce pecado', 'mala mujer', 'la culpa es tuya', 'el precio de tu error', 'aventurero', 'traicionera', 'adios amor', 'por tu maldito amor', 'la perdi', 'materialista', 'el preso', 'te parece poco', 'volver', 'la cumparsita', 'frio de ausencia', 'mujeriego', 'con la misma piedra', 'dejaria todo', 'destino final', 'si me ven llorando', 'a cuanto me quede', 'lloraras', 'el ausente'])
+// artistas fallecidos: se cotiza su repertorio con orquesta
+const LEGADO = new Set(['celia-cruz', 'hector-lavoe', 'carlos-gardel', 'astor-piazzolla', 'diomedes-diaz', 'joe-arroyo', 'johnny-ventura', 'vicente-fernandez', 'pedro-infante', 'jorge-negrete', 'lucho-bermudez', 'simon-diaz', 'pastor-lopez', 'martin-elias', 'kaleth-morales', 'dario-gomez', 'julio-sosa', 'guillermo-buitrago', 'rodolfo-aicardi', 'aniceto-molina', 'andres-landero', 'arnulfo-briceno'])
+const isSad = k => SAD.has(fold(SONGS[k].t))
+// canciones para el primer momento según la celebración
+const FIRST = { boda: ['prince-royce:0', 'marc-anthony:2', 'silvestre-dangond:2', 'martin-elias:1', 'carlos-vives:2', 'chayanne:0'], empresa: ['juan-luis-guerra:1', 'garzon-y-collazos:0', 'marc-anthony:0'], pueblo: ['octavio-mesa:0', 'guillermo-buitrago:0', 'gildardo-montoya:0'], cumple: ['peter-manjarres:2', 'feid:1'] }
 function preselect(w) {
   const off = [...(OFF[st.type] || []), ...(new Date().getMonth() === 11 || st.type === 'pueblo' ? [] : ['tropical'])]
   const pool = byWeight(w).filter(g => !off.includes(g) || w[g] >= 95)
@@ -83,15 +90,23 @@ function autoList() {
   if (!st.place || !st.type) return []
   const w = weights(), out = [], sel = st.sel || preselect(w)
   ;[...sel].sort((a, b) => w[b] - w[a]).forEach(g => {
-    const n = w[g] >= 85 ? 4 : w[g] >= 65 ? 3 : 2
-    inGenre(g).slice(0, n).forEach(a => { const k = `${a.s}:0`; if (!out.some(x => x.k === k || fold(SONGS[x.k].t) === fold(a.songs[0].t))) out.push({ k, g }) })
+    const n = w[g] >= 95 ? 7 : w[g] >= 85 ? 4 : w[g] >= 65 ? 3 : 2, arts = inGenre(g)
+    const formal = st.type === 'boda' || st.type === 'quince' || st.type === 'empresa'
+    const nn = G[g].e === 3 ? n + 2 : n, keys = []
+    for (let j = 0; j < 3 && keys.length < nn; j++) for (const a of arts) { const k = `${a.s}:${j}`; if (keys.length < nn && SONGS[k] && !(formal && isSad(k))) keys.push(k) }
+    keys.forEach(k => { if (!out.some(x => x.k === k || fold(SONGS[x.k].t) === fold(SONGS[k].t))) out.push({ k, g }) })
   })
-  return out.filter(x => !st.removed.includes(x.k))
+  const first = (FIRST[st.type] || []).filter(k => SONGS[k] && !out.some(x => x.k === k) && (st.type === 'boda' || st.type === 'empresa' || sel.includes(SONGS[k].a.g[0]))).map(k => ({ k, g: SONGS[k].a.g[0], m: 1 }))
+  if (first.length) { out.forEach(x => { if (G[x.g].e === 1) x.m = 2 }); out.unshift(...first) }
+  // proporción: pocos para recibir, más para la pista
+  const cap = { 1: 5, 2: 7 }, cnt = { 1: 0, 2: 0 }, per = {}, keep = new Set()
+  out.forEach(x => { per[x.g] = (per[x.g] || 0) + 1; if (per[x.g] <= 2) keep.add(x) })
+  return out.filter(x => { const m = x.m || G[x.g].e; if (!cap[m] || keep.has(x)) return true; return ++cnt[m] <= cap[m] }).filter(x => !st.removed.includes(x.k))
 }
 function eventList() {
   const auto = autoList()
   const moments = (MOMENTS[st.type] || MOMENTS.cumple)
-    .map(([n, d], i) => ({ n, d, items: auto.filter(x => G[x.g].e === i + 1).map(x => SONGS[x.k]) }))
+    .map(([n, d], i) => ({ n, d, items: auto.filter(x => (x.m || G[x.g].e) === i + 1).map(x => SONGS[x.k]) }))
     .filter(m => m.items.length)
   const extra = st.added.filter(k => SONGS[k] && !auto.some(x => x.k === k)).map(k => SONGS[k])
   if (extra.length) moments.push({ n: 'Escogidas por usted', d: 'Las que agregó desde Artistas', items: extra })
@@ -141,9 +156,9 @@ const faces = (list, n = 4) => `<span class="faces">${list.slice(0, n).map(a => 
 
 /* ---------- views ---------- */
 function vHome() {
-  const pick = ['jessi-uribe', 'karol-g', 'alejandro-fernandez', 'oscar-d-leon', 'pipe-bueno', 'feid'].map(s => BY[s]).filter(Boolean)
+  const pick = ['karol-g', 'jessi-uribe', 'alejandro-fernandez', 'oscar-d-leon', 'pipe-bueno', 'feid'].map(s => BY[s]).filter(Boolean)
   return `<section class="home">
-    <div class="mosaic" aria-hidden="true">${pick.map((a, i) => i ? `<img data-src="${photo(a.s)}" alt="">` : `<img src="${photo(a.s)}" alt="" class="on" fetchpriority="high">`).join('')}</div>
+    <div class="mosaic" aria-hidden="true">${pick.map((a, i) => i ? `<img data-src="${photo(a.s)}" alt="">` : `<img src="${photo(a.s)}" alt="" class="on" fetchpriority="high">`).join('')}<figcaption>${esc(pick[0].n)}</figcaption></div>
     <div class="hero-txt">
       <p class="eyebrow">Eventos en toda Colombia</p>
       <h1>La música<br>de su evento</h1>
@@ -179,8 +194,8 @@ function vEvent() {
   if (!st.sel) { st.sel = preselect(w); save(); updateCount() }
   return `${stepper()}<h1 class="h">Los géneros para ${esc(st.place.m)}</h1>
     <p class="lead small">Ya marcamos los que más gustan allá. Toque un género para quitarlo o agregarlo.</p>
-    <ul class="genres">${byWeight(w).map(g => { const on = st.sel.includes(g); return `<li><button class="genre ${on ? 'on' : ''}" data-g="${g}" aria-pressed="${on}">
-      ${faces(inGenre(g), 3)}<span class="gtxt"><b>${G[g].n}</b><span>${w[g] >= 80 ? 'Favorito allá' : G[g].d}</span></span><span class="tick">${on ? I.check : ''}</span></button></li>` }).join('')}</ul>
+    <ul class="genres">${(ps => [...ps, ...byWeight(w).filter(g => !ps.includes(g))])(preselect(w)).map(g => { const on = st.sel.includes(g); return `<li><button class="genre ${on ? 'on' : ''}" data-g="${g}" aria-pressed="${on}">
+      ${faces(inGenre(g), 3)}<span class="gtxt"><b>${G[g].n}</b><span>${w[g] >= 80 && on ? 'Favorito allá' : G[g].d}</span></span><span class="tick">${on ? I.check : ''}</span></button></li>` }).join('')}</ul>
     <div class="sticky"><button class="btn primary" data-finish="1" ${st.sel.length ? '' : 'disabled'}>${st.sel.length ? `Ver mi lista · ${st.sel.length} ${st.sel.length === 1 ? 'género' : 'géneros'}` : 'Escoja al menos un género'}</button></div>`
 }
 
@@ -201,6 +216,7 @@ function vArtist(s) {
   return `<section class="artist">
     <figure class="ahero"><img src="${photo(a.s)}" alt="Foto de ${esc(a.n)}"><figcaption><p class="eyebrow">${a.g.map(g => G[g].n).join(' · ')}</p><h1>${esc(a.n)}</h1></figcaption></figure>
     <button class="btn primary slim" data-play="${a.s}:0" data-q="artist">${I.play}<span class="lg">Escuchar a ${esc(a.n)}</span><span class="sm">Escuchar</span></button>
+    <a class="btn ghost slim" href="${waArtist(a)}" target="_blank" rel="noopener">${I.wa}${LEGADO.has(a.s) ? 'Cotizar su música en vivo' : 'Cotizar a ' + esc(a.n)}</a>
     <h2 class="sub">Sus canciones más conocidas</h2>
     <ul class="songs">${a.songs.map((x, i) => songRow(SONGS[`${a.s}:${i}`], { q: 'artist', noArtist: true })).join('')}</ul>
     <h2 class="sub">También en ${G[a.g[0]].n.toLowerCase()}</h2>
@@ -211,6 +227,10 @@ const RYS_WA = '' // número de WhatsApp de RYS, ej: 573001234567
 function waLink(ms) {
   const lines = ms.flatMap(m => [`*${m.n}*`, ...m.items.map(x => `• ${x.t} – ${x.a.n}`)])
   const txt = `Hola RYS, quiero cotizar ${st.type ? 'un ' + TYPES[st.type][0].toLowerCase() : 'un evento'}${st.place ? ' en ' + st.place.m + ' (' + st.place.d + ')' : ''}.\n\nEsta es la música que me gustaría:\n${lines.join('\n')}`
+  return `https://wa.me/${RYS_WA}?text=${encodeURIComponent(txt)}`
+}
+function waArtist(a) {
+  const txt = `Hola RYS, quiero cotizar ${LEGADO.has(a.s) ? 'una orquesta con la música de ' : 'a '}${a.n} para ${st.type ? 'un ' + TYPES[st.type][0].toLowerCase() : 'un evento'}${st.place ? ' en ' + st.place.m : ''}.`
   return `https://wa.me/${RYS_WA}?text=${encodeURIComponent(txt)}`
 }
 function vList() {
@@ -253,7 +273,7 @@ function render(keepScroll) {
 function search() {
   const q = fold($('q').value.trim()), r = $('res')
   if (q.length < 2) { r.innerHTML = ''; $('resN').textContent = ''; return }
-  const hits = ALL.filter(x => x.f.startsWith(q)).concat(ALL.filter(x => !x.f.startsWith(q) && x.f.includes(q))).slice(0, 6)
+  const hits = ALL.filter(x => x.f === q).concat(ALL.filter(x => x.f !== q && x.f.startsWith(q)), ALL.filter(x => !x.f.startsWith(q) && x.f.includes(q))).slice(0, 6)
   $('resN').textContent = hits.length ? `${hits.length} resultados` : 'Sin resultados'
   r.innerHTML = hits.length ? hits.map(x => `<li><button data-m="${esc(x.m)}" data-d="${esc(x.d)}">${I.pin}<span><b>${esc(x.m)}</b><span>${esc(x.d)}</span></span></button></li>`).join('')
     : `<li class="none">No lo encontramos. Revise cómo está escrito.</li>`
@@ -348,6 +368,7 @@ let sy = null
 $('np').addEventListener('touchstart', e => { sy = $('np').scrollTop <= 0 && !e.target.closest('input') ? e.touches[0].clientY : null }, { passive: true })
 $('np').addEventListener('touchend', e => { if (sy !== null && e.changedTouches[0].clientY - sy > 110) closeNP(); sy = null })
 $('miniOpen').onclick = openNP; $('npClose').onclick = closeNP
+$('miniX').onclick = () => { audio.pause(); $('mini').hidden = true; document.body.classList.remove('has-mini') }
 $('npA').onclick = () => closeNP()
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('np').hidden) closeNP() })
 if ('mediaSession' in navigator) {
@@ -385,12 +406,13 @@ document.addEventListener('click', e => {
   }
 })
 let heroI = 0
+const pick6 = ['karol-g', 'jessi-uribe', 'alejandro-fernandez', 'oscar-d-leon', 'pipe-bueno', 'feid'].map(s => BY[s].n)
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 setInterval(() => {
   const imgs = document.querySelectorAll('.mosaic img'); if (!imgs.length || document.hidden || calm.matches || !$('np').hidden) return
   const nx = imgs[(heroI + 1) % imgs.length], after = imgs[(heroI + 2) % imgs.length]
   if (after.dataset.src) { after.src = after.dataset.src; delete after.dataset.src }
   if (nx.dataset.src) { nx.src = nx.dataset.src; delete nx.dataset.src; return }
-  imgs[heroI % imgs.length].classList.remove('on'); heroI++; nx.classList.add('on')
+  imgs[heroI % imgs.length].classList.remove('on'); heroI++; nx.classList.add('on'); const fc = document.querySelector('.mosaic figcaption'); if (fc) fc.textContent = pick6[heroI % imgs.length]
 }, 5000)
 applySize(); setPP(false); updateCount(); render()

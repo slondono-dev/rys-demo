@@ -21,7 +21,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Volver</span>
       </button>
       <a class="logo" href="#/" aria-label="RYS Eventos, inicio">RYS<span>EVENTOS</span></a>
-      <button class="size" id="size" aria-label="Cambiar tamaño de letra" aria-pressed="false">A<small>A</small></button>
+      <button class="size" id="size" aria-label="Letra grande" aria-pressed="false">A<small>A</small></button>
     </header>
     <main id="app" tabindex="-1"></main>
   </div>
@@ -32,6 +32,7 @@
       <span class="mini-txt"><b id="miniT"></b><span id="miniA"></span></span>
     </button>
     <button class="mini-pp" id="miniPP" aria-label="Pausar"></button>
+    <button class="mini-x" id="miniX" aria-label="Cerrar reproductor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
     <i class="mini-bar"><i id="miniProg"></i></i>
   </div>
 
@@ -44,7 +45,7 @@
   <section class="np" id="np" hidden role="dialog" aria-modal="true" aria-label="Reproduciendo">
     <div class="np-bg" id="npBg"></div>
     <div class="np-in">
-      <button class="np-close" id="npClose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Cerrar</button>
+      <button class="np-close" id="npClose"><i class="grab" aria-hidden="true"></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Cerrar</button>
       <div class="np-kicker" id="npQ"></div>
       <figure class="np-photo"><img id="npPhoto" alt=""></figure>
       <div class="np-meta">
@@ -53,6 +54,7 @@
       </div>
       <div class="np-bar"><i id="npProg"></i><input id="seek" type="range" min="0" max="30" step="0.1" value="0" aria-label="Posición de la canción"></div>
       <div class="np-time"><span id="npCur">0:00</span><span id="npDur">−0:30</span></div>
+      <p class="np-note">Fragmento de 30 segundos de la canción</p>
       <div class="np-ctrl">
         <button id="prev" aria-label="Anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6v12L9 12z"/><path d="M5 6h2.6v12H5z"/></svg></button>
         <button id="pp" class="big" aria-label="Pausar"></button>

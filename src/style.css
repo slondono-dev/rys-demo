@@ -267,7 +267,7 @@ body:not(.is-playing) .eq i { animation-play-state: paused }
 .faces img:nth-child(n+3) { display: none }
 .glist .faces { width: 104px }
 .glist .faces img:nth-child(3) { display: block }
-.np-photo { aspect-ratio: 1; width: min(76vw, 34vh, 330px); height: auto }
+.np-photo { aspect-ratio: 1; width: min(70vw, 28vh, 300px); height: auto }
 .art.round { border-radius: 50% }
 .toast.on { pointer-events: auto }
 .toast button { color: #000; text-decoration: underline; text-underline-offset: 3px; font-weight: 700; min-height: 40px }
@@ -333,3 +333,18 @@ svg { stroke-width: 2 } .add svg { width: 24px; height: 24px } .add.rm svg { wid
 .song { border: 0; position: relative }
 .song::after { content: ""; position: absolute; left: 76px; right: 0; bottom: 0; height: 1px; background: var(--line) }
 .saved { display: flex; align-items: center; gap: 6px; color: var(--tx2); font-size: .9rem; margin: -6px 0 10px } .saved svg { width: 18px; height: 18px }
+.tabs a[aria-current]::before { display: none }
+.np-note { text-align: center; color: var(--tx3); font-size: .85rem; margin: 6px 0 0 }
+.np-close { position: relative }
+.grab { position: absolute; top: -14px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: rgba(255,255,255,.3) }
+.np-close { margin-top: 14px }
+.mini-x { width: 44px; height: 56px; display: grid; place-items: center; color: var(--tx3); flex: none }
+.mini-x svg { width: 22px; height: 22px }
+.mosaic figcaption { right: auto; left: var(--pad); top: 12px; bottom: auto }
+.genres { padding-bottom: 8px }
+.np-in { padding-bottom: calc(var(--safe-b) + 32px) }
+.artist .btn.ghost { margin-top: 10px }
+.np-meta { margin-top: 12px }
+@media (max-width: 374px) { .add:not(.rm) { width: 52px; padding: 0; justify-content: center; font-size: 0 } .add:not(.rm) svg { width: 22px; height: 22px } }
+.song .txt b { overflow-wrap: anywhere }
+.mosaic figcaption { top: 20px }
