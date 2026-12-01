@@ -3,36 +3,66 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0a0907">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>RYS · La música de su evento</title>
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-  <div class="lights" aria-hidden="true"></div>
-  <header class="top">
-    <div class="logo"><span>RYS</span> Eventos</div>
-    <div class="size" role="group" aria-label="Tamaño de letra">
-      <button data-size="" aria-pressed="true" aria-label="Letra normal">A</button>
-      <button data-size="big" aria-pressed="false" aria-label="Letra grande">A</button>
+  <div class="shell">
+    <header class="top" id="top">
+      <button class="back" id="back" aria-label="Volver" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Volver</span>
+      </button>
+      <a class="logo" href="#/" aria-label="RYS Eventos, inicio">RYS<span>EVENTOS</span></a>
+      <button class="size" id="size" aria-label="Cambiar tamaño de letra" aria-pressed="false">A<small>A</small></button>
+    </header>
+    <main id="app" tabindex="-1"></main>
+  </div>
+
+  <div class="mini" id="mini" hidden>
+    <button class="mini-open" id="miniOpen" aria-label="Abrir reproductor">
+      <img id="miniCover" alt="">
+      <span class="mini-txt"><b id="miniT"></b><span id="miniA"></span></span>
+    </button>
+    <button class="mini-pp" id="miniPP" aria-label="Pausar"></button>
+    <i class="mini-bar"><i id="miniProg"></i></i>
+  </div>
+
+  <nav class="tabs" id="tabs" aria-label="Secciones">
+    <a href="#/" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-5H9v5H5a1 1 0 0 1-1-1z"/></svg>Inicio</a>
+    <a href="#/artistas" data-tab="artistas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Artistas</a>
+    <a href="#/lista" data-tab="lista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12M4 12h12M4 18h8"/><circle cx="18" cy="17" r="2.5"/><path d="M20.5 17V7"/></svg>Mi lista<em id="count" hidden></em><span class="vh" id="countTxt"></span></a>
+  </nav>
+
+  <section class="np" id="np" hidden role="dialog" aria-modal="true" aria-label="Reproduciendo">
+    <div class="np-bg" id="npBg"></div>
+    <div class="np-in">
+      <button class="np-close" id="npClose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Cerrar</button>
+      <div class="np-kicker" id="npQ"></div>
+      <figure class="np-photo"><img id="npPhoto" alt=""></figure>
+      <div class="np-meta">
+        <img class="np-cover" id="npCover" alt="">
+        <div><h2 id="npT"></h2><a id="npA" href="#/"></a><p id="npY"></p></div>
+      </div>
+      <div class="np-bar"><i id="npProg"></i><input id="seek" type="range" min="0" max="30" step="0.1" value="0" aria-label="Posición de la canción"></div>
+      <div class="np-time"><span id="npCur">0:00</span><span id="npDur">−0:30</span></div>
+      <div class="np-ctrl">
+        <button id="prev" aria-label="Anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6v12L9 12zM6 6v12"/></svg></button>
+        <button id="pp" class="big" aria-label="Pausar"></button>
+        <button id="next" aria-label="Siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6v12l9-6zM18 6v12"/></svg></button>
+      </div>
+      <button class="np-add" id="npAdd"></button>
     </div>
-  </header>
-  <nav class="steps" id="steps" aria-label="Pasos"></nav>
-  <main id="app"></main>
-  <aside class="player" id="player" hidden>
-    <div class="screen"><div id="yt"></div></div>
-    <div class="now">
-      <div class="nt" id="nt"></div>
-      <div class="na" id="na"></div>
-    </div>
-    <div class="ctrl">
-      <button id="prev" aria-label="Anterior">⏮</button>
-      <button id="pp" class="main" aria-label="Pausar">❚❚</button>
-      <button id="next" aria-label="Siguiente">⏭</button>
-      <button id="close" aria-label="Cerrar reproductor">✕</button>
-    </div>
-  </aside>
+  </section>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <audio id="audio" preload="none"></audio>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>
