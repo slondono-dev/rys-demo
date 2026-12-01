@@ -14,6 +14,9 @@
   <link rel="preload" as="image" href="logo-rys.png">
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://audio-ssl.itunes.apple.com">
+  <link rel="preconnect" href="https://cdnt-preview.dzcdn.net">
+  <link rel="preconnect" href="https://api.deezer.com">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
@@ -43,9 +46,7 @@
   <nav class="tabs" id="tabs" aria-label="Secciones">
     <a class="side-logo" href="#/" aria-label="RYS Eventos, inicio"><img src="logo-mark.png" alt="" width="30" height="36"><img src="logo-rys.png" alt="RYS" width="72" height="21"></a>
     <a href="#/" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Artistas</a>
-    <a href="#/eventos" data-tab="evento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>Mis eventos</a>
-    <a href="#/lista" data-tab="lista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12M4 12h12M4 18h8"/><circle cx="18" cy="17" r="2.5"/><path d="M20.5 17V7"/></svg>Mi lista<em id="count" hidden></em><span class="vh" id="countTxt"></span></a>
-    <div class="side-foot"><p>¿Listo para cotizar?</p><a class="side-wa" id="sideWa" href="#/lista">Ver mi lista</a><button class="side-size" id="size2" aria-pressed="false"><span>A</span><span class="b">A</span> Letra grande</button></div>
+    <div class="side-foot"><button class="side-size" id="size2" aria-pressed="false"><span>A</span><span class="b">A</span> Letra grande</button></div>
   </nav>
 
   <section class="np" id="np" hidden role="dialog" aria-modal="true" aria-label="Reproduciendo">
@@ -69,7 +70,7 @@
         <button id="pp" class="big" aria-label="Pausar"></button>
         <button id="next" aria-label="Siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6v12l9-6z"/><path d="M16.4 6H19v12h-2.6z"/></svg></button>
       </div>
-      <button class="np-add" id="npAdd"></button>
+      <a class="np-add np-wa" id="npAdd" target="_blank" rel="noopener"></a>
       <p class="np-links"><span>Canción completa en</span><a id="lkY" target="_blank" rel="noopener">YouTube</a><a id="lkS" target="_blank" rel="noopener">Spotify</a><a id="lkD" target="_blank" rel="noopener">Deezer</a></p>
     </div>
   </section>

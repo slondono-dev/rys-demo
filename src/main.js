@@ -106,7 +106,7 @@ function toast(t, undo) {
   el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), undo ? 4000 : 1800)
 }
 $('toast').addEventListener('click', e => { if (e.target.id === 'undo' && undoFn) { undoFn(); undoFn = null; $('toast').classList.remove('on') } })
-function updateCount() { const n = st.arts.length, c = $('count'); c.hidden = !n; c.textContent = n; $('countTxt').textContent = n ? `, ${n} artistas` : '' }
+function updateCount() { const n = st.arts.length, c = $('count'); if (!c) return; c.hidden = !n; c.textContent = n; $('countTxt').textContent = n ? `, ${n} artistas` : '' }
 const isNow = k => player.cur && player.cur.key === k
 const eq = '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>'
 function songRow(x, n) {
@@ -240,8 +240,7 @@ function vArtist(s) {
     <div class="banner"><img src="${photo(a.s)}" alt="" class="bg"><div class="bfade"></div>
       <div class="binfo"><img src="${photo(a.s, 'm')}" alt="Foto de ${esc(a.n)}" class="bpic">
         <div><p class="eyebrow">${a.g.map(g => G[g].n).join(' · ')}</p><h1>${esc(a.n)}</h1><p class="adesc big">${esc(a.d)}</p>
-        <div class="acts"><button class="btn primary slim" data-play="${a.s}:0" data-q="top:${a.s}">${I.play}<span>Escuchar</span></button>${wantBtn(a, 'btn ghost slim')}</div>
-        <a class="btn wa-line slim" href="${waArtist(a)}" target="_blank" rel="noopener">${I.wa}Cotizar por WhatsApp</a></div></div></div>
+        <div class="acts"><button class="btn primary slim" data-play="${a.s}:0" data-q="top:${a.s}">${I.play}<span>Escuchar</span></button><a class="btn wa-line slim" href="${waArtist(a)}" target="_blank" rel="noopener">${I.wa}Cotizar por WhatsApp</a></div></div></div></div>
     <section class="block"><h2 class="sub">Canciones populares</h2><ol class="songs top3" id="toplist">${topRows(a)}</ol></section>
     ${others.length ? shelf('a-o', '', 'Más de ' + G[a.g[0]].n.toLowerCase(), others.map(acard).join(''), 'artists') : ''}
   </section>`
@@ -270,7 +269,7 @@ function waLink() {
   const txt = `Hola RYS, quiero cotizar artistas para ${evTxt()}.\n\nMe gustaría:\n${picked().map(a => `• ${a.n} (${G[a.g[0]].n})`).join('\n')}`
   return `https://wa.me/${RYS_WA}?text=${encodeURIComponent(txt)}`
 }
-const waArtist = a => `https://wa.me/${RYS_WA}?text=${encodeURIComponent(`Hola RYS, quiero cotizar a ${a.n} para ${evTxt()}.`)}`
+const waArtist = a => `https://wa.me/${RYS_WA}?text=${encodeURIComponent(`Hola RYS, quiero cotizar a ${a.n} para un evento.`)}`
 const evChips = () => st.events.length > 1 ? `<nav class="evchips" aria-label="Sus eventos">${st.events.map(e => `<button class="gchip ${e.id === st.cur ? 'on' : ''}" data-useev="${e.id}" ${e.id === st.cur ? 'aria-current="true"' : ''}>${esc(evName(e))}</button>`).join('')}</nav>` : ''
 function vList() {
   const l = picked(), e = curEv(), title = e && e.place ? 'Lista de ' + evName(e) : 'Mi lista'
@@ -311,7 +310,7 @@ function sheetHtml(a) {
 function openSheet(s) {
   const a = BY[s]; if (!a) return
   asOpener = document.activeElement; $('as').dataset.s = s; $('asIn').innerHTML = sheetHtml(a)
-  $('as').hidden = false; document.body.classList.add('vm-open'); bg().forEach(e => e.inert = true)
+  warmView($('asIn'), 3); $('as').hidden = false; document.body.classList.add('vm-open'); bg().forEach(e => e.inert = true)
   requestAnimationFrame(() => { $('as').classList.add('open'); $('asX').focus({ preventScroll: true }) })
 }
 function closeSheet() {
@@ -325,7 +324,7 @@ let route = '', lastTi = 0, lastTop = false
 function render(keepScroll) {
   const h = location.hash.replace(/^#\/?/, '')
   const [p, a] = h.split('/')
-  if (p === 'evento') ensureEvent()
+  if (p === 'evento' || p === 'eventos' || p === 'lista') { history.replaceState(null, '', '#/'); return render() }
   if (p === 'evento') { st.step = Math.min(+(a || 0) || 0, st.place ? (st.type ? (st.sel && st.sel.length ? 3 : 2) : 1) : 0); if (+(a || 0) !== st.step) history.replaceState(null, '', '#/evento/' + st.step) }
   if ((p === 'artista' && !BY[a]) || ((p === 'artistas' || p === 'g') && a && !G[a])) { history.replaceState(null, '', '#/'); return render() }
   const tab = p === 'lista' ? 'lista' : p === 'evento' || p === 'eventos' ? 'evento' : 'home'
@@ -346,6 +345,7 @@ function render(keepScroll) {
   }
   const aq = $('aq'); if (aq) aq.addEventListener('input', () => { st.q = aq.value; $('roster').innerHTML = vFeed(); document.querySelectorAll('.gchip').forEach(c => { const on = !st.q && c.getAttribute('href') === '#/g/' + st.genre; c.classList.toggle('on', on); c.toggleAttribute('aria-current', on) }) })
   if (p === 'artista') loadTop(BY[a])
+  setTimeout(() => warmView(app, 4), 300)
   const dt = $('evdate'); if (dt) dt.addEventListener('change', () => { st.date = dt.value; save() })
   if (p === 'evento' && st.step === 0) { const q = $('q'); q.addEventListener('input', search); q.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('res').querySelector('button'); if (b) b.click() } }) }
 }
@@ -379,7 +379,7 @@ const TABS = ['#/', '#/eventos', '#/lista']
 let tx = null, ty = 0
 app.addEventListener('touchstart', e => {
   const pg = document.body.dataset.page
-  tx = ['home', 'g', 'eventos', 'lista'].includes(pg) && !e.target.closest('.row, .gchips, .evchips, input, .songs') && e.touches.length === 1 ? e.touches[0].clientX : null; ty = e.touches[0].clientY
+  tx = false && !e.target.closest('.row, .gchips, .evchips, input, .songs') && e.touches.length === 1 ? e.touches[0].clientX : null; ty = e.touches[0].clientY
 }, { passive: true })
 app.addEventListener('touchend', e => {
   if (tx === null) return
@@ -389,7 +389,17 @@ app.addEventListener('touchend', e => {
 })
 
 /* ---------- player ---------- */
-const audio = $('audio')
+let audio = $('audio')
+// música lista antes de tocarla: precargamos en elementos de audio aparte y los cambiamos al reproducir
+const POOL = new Map()
+const srcOf = x => x.p.startsWith('http') ? x.p : AU + x.p
+function warm(x) {
+  if (!x || !x.p) return
+  const u = srcOf(x); if (POOL.has(u) || audio.src === u) return
+  const el = new Audio(); el.preload = 'auto'; el.src = u; wire(el); POOL.set(u, el)
+  if (POOL.size > 14) { const k = POOL.keys().next().value, old = POOL.get(k); POOL.delete(k); old.removeAttribute('src'); old.load() }
+}
+const warmKey = k => warm(SONGS[k])
 const player = { queue: [], idx: 0, cur: null }
 function setPP(playing) {
   $('pp').innerHTML = playing ? I.pause : I.play; $('miniPP').innerHTML = playing ? I.pause : I.play
@@ -398,8 +408,11 @@ function setPP(playing) {
 }
 function load(x) {
   player.cur = x
-  audio.src = x.p.startsWith('http') ? x.p : AU + x.p
+  const u = srcOf(x), pre = POOL.get(u)
+  if (audio.src !== u) { audio.pause(); if (pre) { POOL.delete(u); audio = pre } else audio.src = u }
+  try { audio.currentTime = 0 } catch { }
   audio.play().catch(() => setPP(false))
+  setTimeout(() => warm(player.queue[player.idx + 1]), 600)
   $('miniCover').src = photo(x.a.s, 1); $('miniT').textContent = x.t; $('miniA').textContent = x.a.n
   $('npPhoto').src = photo(x.a.s); $('npCover').src = cover(x.c, 400)
   $('npBg').style.backgroundImage = `url(${cover(x.c, 300)})`
@@ -426,39 +439,42 @@ function setMode(m) {
 }
 $('mSong').onclick = () => { setMode('song'); if (player.cur && audio.paused) audio.play().catch(() => { }) }
 $('mVid').onclick = () => setMode('vid')
-function syncAdd() { if (!player.cur) return; const a = player.cur.a, on = hasArt(a.s); $('npAdd').innerHTML = (on ? I.check + a.n + ' está en mi lista' : I.plus + 'Quiero a ' + a.n); $('npAdd').classList.toggle('on', on) }
+function syncAdd() { if (!player.cur) return; const a = player.cur.a; $('npAdd').href = waArtist(a); $('npAdd').innerHTML = I.wa + 'Cotizar a ' + esc(a.n) }
 function play(queue, idx, src) { player.queue = queue; player.idx = idx; player.src = src; player.done = false; load(queue[idx]) }
 function step(d) { if (!player.queue.length) return; player.idx = (player.idx + d + player.queue.length) % player.queue.length; load(player.queue[player.idx]) }
 function toggle() { if (!player.cur) return; if (player.done) { player.done = false; return play(player.queue, 0, player.src) } audio.paused ? audio.play() : audio.pause() }
-audio.addEventListener('play', () => setPP(true))
-;['waiting', 'loadstart'].forEach(ev => audio.addEventListener(ev, () => document.body.classList.add('buffering')))
-;['playing', 'pause', 'error'].forEach(ev => audio.addEventListener(ev, () => document.body.classList.remove('buffering')))
-audio.addEventListener('pause', () => setPP(false))
-audio.addEventListener('ended', () => {
+function wire(el) {
+  const on = (ev, f) => el.addEventListener(ev, e => { if (el === audio) f(e) })
+on('play', () => setPP(true))
+;['waiting', 'loadstart'].forEach(ev => on(ev, () => document.body.classList.add('buffering')))
+;['playing', 'pause', 'error'].forEach(ev => on(ev, () => document.body.classList.remove('buffering')))
+on('pause', () => setPP(false))
+on('ended', () => {
   if (player.idx < player.queue.length - 1) return step(1)
   setPP(false); player.done = true
   if (player.queue.length > 1) { $('npQ').textContent = 'Terminó la lista'; toast('Terminó la lista. Toque ▶ para oírla de nuevo.') }
 })
-let fails = 0
-audio.addEventListener('playing', () => { fails = 0 })
-audio.addEventListener('error', () => {
+on('playing', () => { fails = 0 })
+on('error', () => {
   if (!player.cur || !audio.src) return
   fails++
   if (player.queue.length < 2) { toast('Esta canción no está disponible'); return }
   if (fails >= 2) { toast('No pudimos cargar la música. Revise su conexión.'); fails = 0; return }
   toast('Esta canción no cargó. Pasamos a la siguiente.'); setTimeout(() => step(1), 1200)
 })
-audio.addEventListener('timeupdate', () => {
+on('timeupdate', () => {
   const d = audio.duration || 30, p = Math.min(100, audio.currentTime / d * 100)
   $('miniProg').style.width = p + '%'; $('npProg').style.width = p + '%'
   $('npCur').textContent = fmt(audio.currentTime); $('npDur').textContent = '−' + fmt(Math.max(0, d - audio.currentTime))
   const sk = $('seek'); sk.max = d; if (!seeking) sk.value = audio.currentTime; sk.setAttribute('aria-valuetext', `${fmt(audio.currentTime)} de ${fmt(d)}`)
   if ('mediaSession' in navigator && navigator.mediaSession.setPositionState && audio.duration) try { navigator.mediaSession.setPositionState({ duration: audio.duration, position: audio.currentTime, playbackRate: 1 }) } catch { }
 })
+}
+let fails = 0
+wire(audio)
 $('pp').onclick = toggle; $('miniPP').onclick = toggle
 $('prev').onclick = () => audio.currentTime > 3 ? (audio.currentTime = 0) : step(-1)
 $('next').onclick = () => step(1)
-$('npAdd').onclick = () => { toggleArt(player.cur.a.s); syncAdd(); render(true) }
 let opener = null
 const bg = () => [document.querySelector('.shell'), $('tabs'), $('mini')]
 function openNP() {
@@ -503,6 +519,9 @@ if ('mediaSession' in navigator) {
 /* ---------- events ---------- */
 function applySize() { document.documentElement.classList.toggle('big', st.big); $('size').setAttribute('aria-pressed', st.big); $('size2').setAttribute('aria-pressed', st.big) }
 $('size').onclick = $('size2').onclick = () => { st.big = !st.big; save(); applySize(); toast(st.big ? 'Letra más grande' : 'Letra normal') }
+const intent = e => { const b = e.target.closest && e.target.closest('[data-play]'); if (b) warmKey(b.dataset.play) }
+document.addEventListener('pointerdown', intent, { passive: true }); document.addEventListener('mouseover', intent, { passive: true })
+function warmView(root, n) { [...root.querySelectorAll('[data-play]')].slice(0, n).forEach(b => warmKey(b.dataset.play)) }
 document.addEventListener('click', e => {
   const v = e.target.closest('[data-video]'); if (v) { openVideo(v.dataset.video); return }
   const sc = e.target.closest('[data-scroll]'); if (sc) { const r = $(sc.dataset.scroll); if (r) r.scrollBy({ left: +sc.dataset.dir * r.clientWidth * .85, behavior: 'smooth' }); return }
