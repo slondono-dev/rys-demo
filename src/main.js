@@ -117,8 +117,8 @@ const vcard = v => `<li class="vcard"><button data-video="${v.id}" aria-label="V
 function acard(a) {
   const x = SONGS[`${a.s}:0`], now = isNow(x.key)
   return `<li class="acard2 ${now ? 'now' : ''}" data-row="${x.key}">
-    <a class="aph" href="#/artista/${a.s}" aria-label="Ver a ${esc(a.n)}"><img src="${photo(a.s, 'm')}" alt="" loading="lazy" class="fade" onload="this.classList.add('ld')"></a>
-    <button class="aplay" data-play="${x.key}" data-q="g:${a.g[0]}" aria-label="Escuchar ${esc(x.t)} de ${esc(a.n)}"><span class="pi">${I.play}</span><span class="pa">${I.pause}</span></button>
+    <div class="abox"><a class="aph" href="#/artista/${a.s}" aria-label="Ver a ${esc(a.n)}"><img src="${photo(a.s, 'm')}" alt="" loading="lazy" class="fade" onload="this.classList.add('ld')"></a>
+    <button class="aplay" data-play="${x.key}" data-q="g:${a.g[0]}" aria-label="Escuchar ${esc(x.t)} de ${esc(a.n)}"><span class="pi">${I.play}</span><span class="pa">${I.pause}</span></button></div>
     <a class="acap" href="#/artista/${a.s}"><b>${esc(a.n)}</b><span>${esc(x.t)}</span></a>
   </li>`
 }
@@ -132,28 +132,20 @@ function vFeed() {
   const hits = catHits(), g = st.genre
   if (hits) {
     if (!hits.length) return `<div class="nores glass"><h2>Sin resultados</h2><p>No encontramos "${esc(st.q)}". Pruebe con otro nombre o toque un género.</p></div>`
-    const vs = VIDS.filter(v => hits.includes(v.a))
-    return `<h2 class="ftitle">Resultados para "${esc(st.q)}"</h2><ul class="agrid2">${hits.map(acard).join('')}</ul>${vs.length ? shelf('r-v', '', 'Videos', vs.map(vcard).join(''), 'videos') : ''}`
+    return `<div class="ghead"><h2>Resultados</h2><span class="gcount">${hits.length} ${hits.length === 1 ? 'artista' : 'artistas'}</span></div><ul class="agrid2">${hits.map(acard).join('')}</ul>`
   }
-  if (g === 'videos') return `<h2 class="ftitle">Videos de nuestros artistas</h2><ul class="vgrid">${VIDS.map(vcard).join('')}</ul>`
-  if (G[g]) {
-    const l = inGenre(g), vs = VIDS.filter(v => l.includes(v.a))
-    return `<header class="ghead"><p class="eyebrow gold-text">${l.length} ${l.length === 1 ? 'artista' : 'artistas'}</p><h2 class="ftitle">${G[g].n}</h2><p class="gdesc">${esc(G[g].d)}</p>
-      <button class="btn primary slim fit" data-playgenre="${g}">${I.play}Escuchar todo</button></header>
-      <ul class="agrid2">${l.map(acard).join('')}</ul>${vs.length ? shelf('g-v', '', 'Videos', vs.map(vcard).join(''), 'videos') : ''}`
-  }
-  const firstV = ARTISTS.filter(a => a.v.length).map(a => VIDS.find(v => v.a === a))
-  return shelf('s-v', 'En video', 'Lo mejor de nuestros artistas', firstV.map(vcard).join(''), 'videos')
-    + shelf('s-q', 'Escuche ya', 'La canción que identifica a cada uno', `<li class="qwrap">${quick(ARTISTS)}</li>`, 'picks')
-    + GENRES.map(x => shelf('s-' + x, inGenre(x).length + (inGenre(x).length === 1 ? ' artista' : ' artistas'), G[x].n, inGenre(x).map(acard).join(''), 'artists', `<a class="seeall" href="#/g/${x}">Ver todo</a>`)).join('')
-    + `<section class="cta-ev glass"><div><p class="eyebrow gold-text">¿Tiene una fiesta?</p><h2>Armemos la música de su evento</h2><p>Díganos el municipio y le mostramos los artistas que más gustan allá.</p></div><a class="btn primary" href="#/evento">Armar mi evento</a></section>`
+  const l = inGenre(g), vs = VIDS.filter(v => l.includes(v.a) && v.i === 0)
+  return `<div class="ghead"><div><h2>${G[g].n}</h2><p class="gdesc">${esc(G[g].d)} · ${l.length} ${l.length === 1 ? 'artista' : 'artistas'}</p></div>
+      <button class="btn ghost slim fit" data-playgenre="${g}">${I.play}Escuchar todo</button></div>
+    <ul class="agrid2">${l.map(acard).join('')}</ul>
+    ${vs.length ? shelf('g-v', '', 'Videos de ' + G[g].n.toLowerCase(), vs.map(vcard).join(''), 'videos') : ''}`
 }
 function vCatalog(g) {
-  g = G[g] || g === 'videos' ? g : (st.q ? st.genre : 'todo'); st.genre = g; save()
-  const chips = [['todo', 'Todo'], ['videos', 'Videos'], ...GENRES.map(x => [x, G[x].n])]
-  return `<section class="catalog">
-    <div class="toolbar"><div class="search glass top-search">${I.search}<input id="aq" type="search" autocomplete="off" enterkeyhint="search" placeholder="Buscar artista, canción o video" aria-label="Buscar artista, canción o video" value="${esc(st.q)}"></div>
-    <nav class="gbar" aria-label="Filtros"><div class="gchips">${chips.map(([k, n]) => { const on = k === g && !st.q; return `<a href="#/${k === 'todo' ? '' : 'g/' + k}" class="gchip ${on ? 'on' : ''}" ${on ? 'aria-current="true"' : ''}>${n}</a>` }).join('')}</div></nav></div>
+  g = G[g] ? g : (G[st.genre] ? st.genre : GENRES[0]); st.genre = g; save()
+  return `<section class="catalog home2">
+    <header class="hhead"><p class="eyebrow gold-text">Artistas en eventos RYS</p><h1 class="h xl">¿A quién tenemos?</h1></header>
+    <div class="search glass top-search">${I.search}<input id="aq" type="search" autocomplete="off" enterkeyhint="search" placeholder="Buscar artista o canción" aria-label="Buscar artista o canción" value="${esc(st.q)}"></div>
+    <nav class="gbar2" aria-label="Géneros"><div class="gchips">${GENRES.map(k => { const on = k === g && !st.q; return `<a href="#/g/${k}" class="gchip ${on ? 'on' : ''}" ${on ? 'aria-current="true"' : ''}>${G[k].n}</a>` }).join('')}</div></nav>
     <div id="roster">${vFeed()}</div>
   </section>`
 }
@@ -298,7 +290,7 @@ function render(keepScroll) {
   const h = location.hash.replace(/^#\/?/, '')
   const [p, a] = h.split('/')
   if (p === 'evento') { st.step = Math.min(+(a || 0) || 0, st.place ? (st.type ? (st.sel && st.sel.length ? 3 : 2) : 1) : 0); if (+(a || 0) !== st.step) history.replaceState(null, '', '#/evento/' + st.step) }
-  if ((p === 'artista' && !BY[a]) || ((p === 'artistas' || p === 'g') && a && !G[a] && a !== 'videos')) { history.replaceState(null, '', '#/'); return render() }
+  if ((p === 'artista' && !BY[a]) || ((p === 'artistas' || p === 'g') && a && !G[a])) { history.replaceState(null, '', '#/'); return render() }
   const tab = p === 'lista' ? 'lista' : p === 'evento' ? 'evento' : 'home'
   document.querySelectorAll('#tabs a').forEach(x => x.toggleAttribute('aria-current', x.dataset.tab === tab))
   if (p === 'g' && a) st.q = ''
@@ -312,7 +304,7 @@ function render(keepScroll) {
     if (!keepScroll) window.scrollTo(0, 0); route = h
     const h1 = app.querySelector('h1'); if (h1) { h1.tabIndex = -1; if (navs > 0) h1.focus({ preventScroll: true }); document.title = h1.textContent.replace(/\s+/g, ' ').trim() + ' · RYS Eventos' } ; centerChip()
   }
-  const aq = $('aq'); if (aq) aq.addEventListener('input', () => { st.q = aq.value; $('roster').innerHTML = vFeed(); document.querySelectorAll('.gchip').forEach(c => { const on = !st.q && c.getAttribute('href') === (st.genre === 'todo' ? '#/' : '#/g/' + st.genre); c.classList.toggle('on', on); c.toggleAttribute('aria-current', on) }) })
+  const aq = $('aq'); if (aq) aq.addEventListener('input', () => { st.q = aq.value; $('roster').innerHTML = vFeed(); document.querySelectorAll('.gchip').forEach(c => { const on = !st.q && c.getAttribute('href') === '#/g/' + st.genre; c.classList.toggle('on', on); c.toggleAttribute('aria-current', on) }) })
   if (p === 'artista') loadTop(BY[a])
   if (p === 'evento' && st.step === 0) { const q = $('q'); q.addEventListener('input', search); q.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('res').querySelector('button'); if (b) b.click() } }) }
 }

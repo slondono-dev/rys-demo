@@ -778,3 +778,29 @@ body.vm-open { overflow: hidden }
 #app, .view, .view > *, .artist2 > * { min-width: 0 }
 .shell { overflow-x: clip }
 body { display: block } .shell { min-width: 0 }
+
+/* ================= v7: calm home ================= */
+.home2 .hhead { padding-top: 6px }
+.home2 .hhead .h { margin: 4px 0 16px }
+.home2 .top-search { margin: 0 }
+.gbar2 { margin: 16px calc(var(--pad) * -1) 0 }
+.gbar2 .gchips { padding: 0 var(--pad); flex-wrap: nowrap; overflow-x: auto }
+.ghead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 28px 0 16px }
+.ghead h2 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 2.1rem; line-height: 1.05 }
+.ghead .gdesc { margin: 6px 0 0; color: var(--tx3); font-size: .95rem }
+.ghead .gcount { color: var(--tx3) }
+.ghead .btn.fit { flex: none; width: auto; min-height: 48px; padding: 0 18px; margin: 0; font-size: .95rem; gap: 8px }
+.ghead .btn.fit svg { width: 18px; height: 18px }
+.abox { position: relative }
+.aplay { top: auto; bottom: 10px; right: 10px; z-index: 1 }
+.home2 .shelf { margin-top: 36px }
+@media (max-width: 420px) { .ghead { flex-direction: column; align-items: flex-start; gap: 12px } }
+@media (min-width: 960px) {
+  .home2 { padding-top: 32px }
+  .home2 .hhead { display: none }
+  .home2 .top-search { max-width: 560px }
+  .gbar2 { margin: 18px 0 0 }
+  .gbar2 .gchips { padding: 0; -webkit-mask-image: none; mask-image: none; flex-wrap: wrap }
+  .ghead { margin-top: 36px }
+  .agrid2 { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)) }
+}
