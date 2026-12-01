@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0907">
+  <title>RYS · La música de su evento</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="lights" aria-hidden="true"></div>
+  <header class="top">
+    <div class="logo"><span>RYS</span> Eventos</div>
+    <div class="size" role="group" aria-label="Tamaño de letra">
+      <button data-size="" aria-pressed="true" aria-label="Letra normal">A</button>
+      <button data-size="big" aria-pressed="false" aria-label="Letra grande">A</button>
+    </div>
+  </header>
+  <nav class="steps" id="steps" aria-label="Pasos"></nav>
+  <main id="app"></main>
+  <aside class="player" id="player" hidden>
+    <div class="screen"><div id="yt"></div></div>
+    <div class="now">
+      <div class="nt" id="nt"></div>
+      <div class="na" id="na"></div>
+    </div>
+    <div class="ctrl">
+      <button id="prev" aria-label="Anterior">⏮</button>
+      <button id="pp" class="main" aria-label="Pausar">❚❚</button>
+      <button id="next" aria-label="Siguiente">⏭</button>
+      <button id="close" aria-label="Cerrar reproductor">✕</button>
+    </div>
+  </aside>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
