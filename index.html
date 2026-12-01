@@ -43,7 +43,7 @@
   <nav class="tabs" id="tabs" aria-label="Secciones">
     <a class="side-logo" href="#/" aria-label="RYS Eventos, inicio"><img src="logo-mark.png" alt="" width="30" height="36"><img src="logo-rys.png" alt="RYS" width="72" height="21"></a>
     <a href="#/" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Artistas</a>
-    <a href="#/evento" data-tab="evento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>Mi evento</a>
+    <a href="#/eventos" data-tab="evento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>Mis eventos</a>
     <a href="#/lista" data-tab="lista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12M4 12h12M4 18h8"/><circle cx="18" cy="17" r="2.5"/><path d="M20.5 17V7"/></svg>Mi lista<em id="count" hidden></em><span class="vh" id="countTxt"></span></a>
     <div class="side-foot"><p>¿Listo para cotizar?</p><a class="side-wa" id="sideWa" href="#/lista">Ver mi lista</a><button class="side-size" id="size2" aria-pressed="false"><span>A</span><span class="b">A</span> Letra grande</button></div>
   </nav>
@@ -53,7 +53,10 @@
     <div class="np-in">
       <button class="np-close" id="npClose"><i class="grab" aria-hidden="true"></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Cerrar</button>
       <div class="np-kicker" id="npQ"></div>
-      <figure class="np-photo"><img id="npPhoto" alt=""></figure>
+      <div class="np-mode" role="group" aria-label="Ver como"><button id="mSong" aria-pressed="true">Canción</button><button id="mVid" aria-pressed="false">Video</button></div>
+      <div class="np-art" id="npArt"><figure class="np-photo"><img id="npPhoto" alt=""></figure>
+        <div class="np-video"><iframe id="npVf" title="Video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div></div>
+      <p class="np-hint">Deslice a los lados para cambiar de canción</p>
       <div class="np-meta">
         <img class="np-cover" id="npCover" alt="">
         <div><h2 id="npT"></h2><a id="npA" href="#/"></a><p id="npY"></p></div>
@@ -67,6 +70,7 @@
         <button id="next" aria-label="Siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6v12l9-6z"/><path d="M16.4 6H19v12h-2.6z"/></svg></button>
       </div>
       <button class="np-add" id="npAdd"></button>
+      <p class="np-links"><span>Canción completa en</span><a id="lkY" target="_blank" rel="noopener">YouTube</a><a id="lkS" target="_blank" rel="noopener">Spotify</a><a id="lkD" target="_blank" rel="noopener">Deezer</a></p>
     </div>
   </section>
   <section class="vmodal" id="vm" hidden role="dialog" aria-modal="true" aria-label="Video">
@@ -77,6 +81,7 @@
       <h3 class="vm-h">Más videos</h3><ul class="row vm-more" id="vmM"></ul>
     </div>
   </section>
+  <section class="vmodal sheet" id="as" hidden role="dialog" aria-modal="true" aria-labelledby="asT"><div class="vm-in as-in" id="asIn"></div></section>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <audio id="audio" preload="none"></audio>
   <script type="module" src="/src/main.js"></script>
