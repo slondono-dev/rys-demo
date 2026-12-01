@@ -1,2 +1,0 @@
-Ponga aquí las fotos de los artistas en .jpg con el nombre del artista en minúsculas, sin tildes y con guiones.
-Ejemplo: karol-g.jpg, jessi-uribe.jpg, carlos-vives.jpg
