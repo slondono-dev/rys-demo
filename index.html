@@ -66,6 +66,14 @@
       <button class="np-add" id="npAdd"></button>
     </div>
   </section>
+  <section class="vmodal" id="vm" hidden role="dialog" aria-modal="true" aria-label="Video">
+    <div class="vm-in">
+      <button class="vm-x" id="vmX"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Cerrar</button>
+      <div class="vm-frame"><iframe id="vmF" title="Video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+      <div class="vm-meta"><div><b id="vmT"></b><a id="vmA" href="#/"></a></div><a class="vm-yt" id="vmY" target="_blank" rel="noopener">Abrir en YouTube</a></div>
+      <h3 class="vm-h">Más videos</h3><ul class="row vm-more" id="vmM"></ul>
+    </div>
+  </section>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <audio id="audio" preload="none"></audio>
   <script type="module" src="/src/main.js"></script>

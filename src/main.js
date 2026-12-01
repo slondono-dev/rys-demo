@@ -9,7 +9,7 @@ const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 const BASE = import.meta.env.BASE_URL
 const photo = (s, size) => `${BASE}fotos/${size === 'm' ? 'm/' : size ? 's/' : ''}${s}.jpg`
-const cover = (c, n = 300) => `${CV}${c}/${n}x${n}bb.jpg`
+const cover = (c, n = 300) => c.startsWith('http') ? c : `${CV}${c}/${n}x${n}bb.jpg`
 const fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`
 const store = {
   get(k, d) { try { const v = localStorage.getItem('rys.' + k); return v ? JSON.parse(v) : d } catch { return d } },
@@ -105,41 +105,56 @@ const faces = (list, n = 4) => `<span class="faces">${list.slice(0, n).map(a => 
 const wantBtn = (a, cls = '') => { const on = hasArt(a.s); return `<button class="want ${on ? 'on' : ''} ${cls}" data-want="${a.s}" aria-pressed="${on}" aria-label="${on ? 'Quitar a ' + esc(a.n) + ' de mi lista' : 'Agregar a ' + esc(a.n) + ' a mi lista'}">${on ? I.check + '<span>En mi lista</span>' : I.plus + '<span>Lo quiero</span>'}</button>` }
 
 /* ---------- views ---------- */
-function rcard(a, i) {
+const VIDS = ARTISTS.flatMap(a => a.v.map(([id, t], i) => ({ id, t, a, i })))
+const thumb = id => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`
+const arrows = id => `<span class="arrows"><button class="arr" data-scroll="${id}" data-dir="-1" aria-label="Anteriores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="arr" data-scroll="${id}" data-dir="1" aria-label="Siguientes">${I.chev}</button></span>`
+const shelf = (id, eyebrow, title, body, cls = '', more = '') => `<section class="shelf ${cls}">
+  <header class="shead"><div>${eyebrow ? `<p class="eyebrow gold-text">${eyebrow}</p>` : ''}<h2>${title}</h2></div>${more}${arrows(id)}</header>
+  <ul class="row" id="${id}">${body}</ul></section>`
+const vcard = v => `<li class="vcard"><button data-video="${v.id}" aria-label="Ver video: ${esc(v.t)} de ${esc(v.a.n)}">
+  <span class="vthumb"><img src="${thumb(v.id)}" alt="" loading="lazy"><span class="vplay">${I.play}</span></span>
+  <b>${esc(v.t)}</b><span>${esc(v.a.n)} · Video</span></button></li>`
+function acard(a) {
   const x = SONGS[`${a.s}:0`], now = isNow(x.key)
-  return `<li class="rcard ${now ? 'now' : ''}" data-row="${x.key}">
-    <a class="rphoto" href="#/artista/${a.s}" aria-label="Ver a ${esc(a.n)}"><img src="${photo(a.s)}" alt="" ${i > 1 ? 'loading="lazy"' : ''} class="fade" onload="this.classList.add('ld')"></a>
-    <span class="rtag">${esc(G[a.g[0]].n)}</span>
-    <div class="rinfo">
-      <h3><a href="#/artista/${a.s}">${esc(a.n)}</a></h3>
-      <p class="rsong"><small>La canción que lo identifica</small><b>${esc(x.t)}</b></p>
-    </div>
-    <button class="rplay" data-play="${x.key}" data-q="genre" aria-label="Escuchar ${esc(x.t)} de ${esc(a.n)}"><span class="pi">${I.play}</span><span class="pa">${I.pause}</span>${eq}</button>
+  return `<li class="acard2 ${now ? 'now' : ''}" data-row="${x.key}">
+    <a class="aph" href="#/artista/${a.s}" aria-label="Ver a ${esc(a.n)}"><img src="${photo(a.s, 'm')}" alt="" loading="lazy" class="fade" onload="this.classList.add('ld')"></a>
+    <button class="aplay" data-play="${x.key}" data-q="g:${a.g[0]}" aria-label="Escuchar ${esc(x.t)} de ${esc(a.n)}"><span class="pi">${I.play}</span><span class="pa">${I.pause}</span></button>
+    <a class="acap" href="#/artista/${a.s}"><b>${esc(a.n)}</b><span>${esc(x.t)}</span></a>
   </li>`
 }
+const quick = list => `<ul class="quick-grid">${list.map(a => { const x = SONGS[`${a.s}:0`]; return `<li class="qrow ${isNow(x.key) ? 'now' : ''}" data-row="${x.key}"><button data-play="${x.key}" data-q="sig">
+  <span class="art"><img src="${photo(a.s, 1)}" alt="" loading="lazy">${eq}</span><span class="txt"><b>${esc(x.t)}</b><span>${esc(a.n)}</span></span><span class="pbtn">${I.play}</span></button></li>` }).join('')}</ul>`
 function catHits() {
   const q = fold(st.q.trim())
-  return q ? ARTISTS.filter(a => a.f.includes(q) || a.songs.some(x => fold(x.t).includes(q))) : null
+  return q ? ARTISTS.filter(a => a.f.includes(q) || a.songs.some(x => fold(x.t).includes(q)) || a.v.some(v => fold(v[1]).includes(q))) : null
 }
-function vRoster() {
-  const hits = catHits(), g = st.genre, l = hits || inGenre(g)
-  if (hits && !hits.length) return `<div class="gtitle"><h2>Sin resultados</h2></div><p class="lead small">No encontramos a "${esc(st.q)}". Pruebe con otro nombre o escoja un género.</p>`
-  return `<div class="gtitle"><h2>${hits ? 'Resultados' : G[g].n}</h2><span>${l.length} ${l.length === 1 ? 'artista' : 'artistas'}</span></div>
-    ${hits ? '' : `<p class="gdesc">${esc(G[g].d)}</p>`}
-    <ul class="roster ${hits ? 'mixed' : ''}">${l.map(rcard).join('')}</ul>`
+function vFeed() {
+  const hits = catHits(), g = st.genre
+  if (hits) {
+    if (!hits.length) return `<div class="nores glass"><h2>Sin resultados</h2><p>No encontramos "${esc(st.q)}". Pruebe con otro nombre o toque un género.</p></div>`
+    const vs = VIDS.filter(v => hits.includes(v.a))
+    return `<h2 class="ftitle">Resultados para "${esc(st.q)}"</h2><ul class="agrid2">${hits.map(acard).join('')}</ul>${vs.length ? shelf('r-v', '', 'Videos', vs.map(vcard).join(''), 'videos') : ''}`
+  }
+  if (g === 'videos') return `<h2 class="ftitle">Videos de nuestros artistas</h2><ul class="vgrid">${VIDS.map(vcard).join('')}</ul>`
+  if (G[g]) {
+    const l = inGenre(g), vs = VIDS.filter(v => l.includes(v.a))
+    return `<header class="ghead"><p class="eyebrow gold-text">${l.length} ${l.length === 1 ? 'artista' : 'artistas'}</p><h2 class="ftitle">${G[g].n}</h2><p class="gdesc">${esc(G[g].d)}</p>
+      <button class="btn primary slim fit" data-playgenre="${g}">${I.play}Escuchar todo</button></header>
+      <ul class="agrid2">${l.map(acard).join('')}</ul>${vs.length ? shelf('g-v', '', 'Videos', vs.map(vcard).join(''), 'videos') : ''}`
+  }
+  const firstV = ARTISTS.filter(a => a.v.length).map(a => VIDS.find(v => v.a === a))
+  return shelf('s-v', 'En video', 'Lo mejor de nuestros artistas', firstV.map(vcard).join(''), 'videos')
+    + shelf('s-q', 'Escuche ya', 'La canción que identifica a cada uno', `<li class="qwrap">${quick(ARTISTS)}</li>`, 'picks')
+    + GENRES.map(x => shelf('s-' + x, inGenre(x).length + (inGenre(x).length === 1 ? ' artista' : ' artistas'), G[x].n, inGenre(x).map(acard).join(''), 'artists', `<a class="seeall" href="#/g/${x}">Ver todo</a>`)).join('')
+    + `<section class="cta-ev glass"><div><p class="eyebrow gold-text">¿Tiene una fiesta?</p><h2>Armemos la música de su evento</h2><p>Díganos el municipio y le mostramos los artistas que más gustan allá.</p></div><a class="btn primary" href="#/evento">Armar mi evento</a></section>`
 }
 function vCatalog(g) {
-  g = G[g] ? g : (G[st.genre] ? st.genre : GORDER[0]); st.genre = g; save()
+  g = G[g] || g === 'videos' ? g : (st.q ? st.genre : 'todo'); st.genre = g; save()
+  const chips = [['todo', 'Todo'], ['videos', 'Videos'], ...GENRES.map(x => [x, G[x].n])]
   return `<section class="catalog">
-    <header class="cat-head">
-      <p class="eyebrow gold-text">Artistas en eventos RYS</p>
-      <h1 class="h xl">¿A quién tenemos?</h1>
-      <p class="lead small">Los artistas que RYS ha llevado a las fiestas de Antioquia. Toque <span class="inline-play">${I.play}</span> y escuche la canción que identifica a cada uno.</p>
-      <div class="search glass">${I.search}<input id="aq" type="search" autocomplete="off" enterkeyhint="search" placeholder="Buscar artista o canción" aria-label="Buscar artista o canción" value="${esc(st.q)}"></div>
-    </header>
-    <nav class="gbar" aria-label="Géneros"><div class="gchips">${GORDER.map(x => `<a href="#/g/${x}" class="gchip ${x === g && !st.q ? 'on' : ''}" ${x === g && !st.q ? 'aria-current="true"' : ''}><b>${G[x].n}</b><small>${inGenre(x).length}</small></a>`).join('')}</div></nav>
-    <div id="roster">${vRoster()}</div>
-    <a class="btn ghost" href="#/evento">Armar la música de un evento</a>
+    <div class="search glass top-search">${I.search}<input id="aq" type="search" autocomplete="off" enterkeyhint="search" placeholder="Buscar artista, canción o video" aria-label="Buscar artista, canción o video" value="${esc(st.q)}"></div>
+    <nav class="gbar" aria-label="Filtros"><div class="gchips">${chips.map(([k, n]) => { const on = k === g && !st.q; return `<a href="#/${k === 'todo' ? '' : 'g/' + k}" class="gchip ${on ? 'on' : ''}" ${on ? 'aria-current="true"' : ''}>${n}</a>` }).join('')}</div></nav>
+    <div id="roster">${vFeed()}</div>
   </section>`
 }
 
@@ -185,25 +200,69 @@ function vEvent() {
     <div class="sticky"><button class="btn primary" data-finish="1" ${n ? '' : 'disabled'}>${n ? `Ver mi lista · ${n} ${n === 1 ? 'artista' : 'artistas'}` : 'Marque al menos un artista'}</button></div>`
 }
 
+function jsonp(u) {
+  return new Promise((res, rej) => {
+    const cb = 'dz' + Math.random().toString(36).slice(2), s = document.createElement('script')
+    const done = () => { clearTimeout(t); delete window[cb]; s.remove() }
+    const t = setTimeout(() => { done(); rej(new Error('timeout')) }, 8000)
+    window[cb] = d => { done(); res(d) }
+    s.onerror = () => { done(); rej(new Error('net')) }
+    s.src = `${u}${u.includes('?') ? '&' : '?'}output=jsonp&callback=${cb}`; document.head.appendChild(s)
+  })
+}
+const TOP = {}
+async function loadTop(a) {
+  if (TOP[a.s] || !a.dz) return
+  try {
+    const d = await jsonp(`https://api.deezer.com/artist/${a.dz}/top?limit=10`)
+    const seen = new Set()
+    TOP[a.s] = (d.data || []).filter(x => x.preview && !seen.has(fold(x.title_short)) && seen.add(fold(x.title_short))).map((x, i) => {
+      const k = `${a.s}:d${i}`
+      SONGS[k] = { key: k, t: x.title_short, p: x.preview, c: x.album.cover_big, al: x.album.title, dur: x.duration, a }
+      return SONGS[k]
+    })
+  } catch { TOP[a.s] = null }
+  if (location.hash === '#/artista/' + a.s) { const el = $('toplist'); if (el) el.innerHTML = topRows(a) }
+}
+const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+function topRows(a) {
+  const l = TOP[a.s] || a.songs.map((_, i) => SONGS[`${a.s}:${i}`])
+  return l.map((x, i) => `<li class="song trow ${isNow(x.key) ? 'now' : ''}" data-row="${x.key}"><button class="song-main" data-play="${x.key}" data-q="top:${a.s}" aria-label="Escuchar ${esc(x.t)}">
+    <span class="num">${i + 1}</span><span class="art"><img src="${cover(x.c, 160)}" alt="" loading="lazy">${eq}</span>
+    <span class="txt"><b>${esc(x.t)}</b><span>${esc(x.al || a.n)}${x.dur ? ' · ' + mmss(x.dur) : ''}</span></span><span class="pbtn">${I.play}</span></button></li>`).join('')
+    + (TOP[a.s] === undefined && a.dz ? '<li class="loading">Cargando más canciones…</li>' : '')
+}
 function vArtist(s) {
   const a = BY[s]; if (!a) return vCatalog()
-  return `<section class="artist">
-    <figure class="ahero"><img src="${photo(a.s)}" alt="Foto de ${esc(a.n)}"><figcaption><p class="eyebrow">${a.g.map(g => G[g].n).join(' · ')}</p><h1>${esc(a.n)}</h1></figcaption></figure>
-    <div class="aside">
-      <p class="adesc big">${esc(a.d)}</p>
-      <div class="acts">
-        <button class="btn primary slim" data-play="${a.s}:0" data-q="${a.s}">${I.play}<span>Escuchar</span></button>
-        ${wantBtn(a, 'btn ghost slim')}
-      </div>
-      <a class="btn wa-line slim" href="${waArtist(a)}" target="_blank" rel="noopener">${I.wa}Cotizar a ${esc(a.n)} por WhatsApp</a>
-      <h2 class="sub">Sus 3 canciones más conocidas</h2>
-      <ol class="songs top3">${a.songs.map((_, i) => songRow(SONGS[`${a.s}:${i}`], i + 1)).join('')}</ol>
-    </div>
-    <div class="more-arts">
-      <h2 class="sub">Más artistas de ${G[a.g[0]].n.toLowerCase()}</h2>
-      <ul class="rail">${inGenre(a.g[0]).filter(x => x !== a).map(x => `<li><a href="#/artista/${x.s}"><img src="${photo(x.s, 1)}" alt="" loading="lazy"><span>${esc(x.n)}</span></a></li>`).join('')}</ul>
-    </div>
+  const vs = VIDS.filter(v => v.a === a), others = inGenre(a.g[0]).filter(x => x !== a)
+  return `<section class="artist2">
+    <div class="banner"><img src="${photo(a.s)}" alt="" class="bg"><div class="bfade"></div>
+      <div class="binfo"><img src="${photo(a.s, 'm')}" alt="Foto de ${esc(a.n)}" class="bpic">
+        <div><p class="eyebrow">${a.g.map(g => G[g].n).join(' · ')}</p><h1>${esc(a.n)}</h1><p class="adesc big">${esc(a.d)}</p>
+        <div class="acts"><button class="btn primary slim" data-play="${a.s}:0" data-q="top:${a.s}">${I.play}<span>Escuchar</span></button>${wantBtn(a, 'btn ghost slim')}</div>
+        <a class="btn wa-line slim" href="${waArtist(a)}" target="_blank" rel="noopener">${I.wa}Cotizar por WhatsApp</a></div></div></div>
+    <section class="block"><h2 class="sub">Canciones populares</h2><ol class="songs top3" id="toplist">${topRows(a)}</ol></section>
+    ${vs.length ? shelf('a-v', '', 'Videos', vs.map(vcard).join(''), 'videos') : ''}
+    ${others.length ? shelf('a-o', '', 'Más de ' + G[a.g[0]].n.toLowerCase(), others.map(acard).join(''), 'artists') : ''}
   </section>`
+}
+/* ---------- video ---------- */
+let vmOpener = null
+function openVideo(id) {
+  const v = VIDS.find(x => x.id === id); if (!v) return
+  if (!audio.paused) audio.pause()
+  vmOpener = document.activeElement
+  $('vmF').src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1&modestbranding=1`
+  $('vmT').textContent = v.t; $('vmA').textContent = v.a.n; $('vmA').href = `#/artista/${v.a.s}`
+  $('vmY').href = `https://www.youtube.com/watch?v=${id}`
+  $('vmM').innerHTML = VIDS.filter(x => x.a === v.a && x.id !== id).concat(VIDS.filter(x => x.a !== v.a && x.a.g[0] === v.a.g[0] && x.i === 0)).slice(0, 6).map(vcard).join('')
+  $('vm').hidden = false; document.body.classList.add('vm-open'); [document.querySelector('.shell'), $('tabs'), $('mini')].forEach(e => e.inert = true)
+  requestAnimationFrame(() => { $('vm').classList.add('open'); $('vmX').focus({ preventScroll: true }) })
+}
+function closeVideo() {
+  $('vm').classList.remove('open'); document.body.classList.remove('vm-open'); [document.querySelector('.shell'), $('tabs'), $('mini')].forEach(e => e.inert = false)
+  setTimeout(() => { $('vm').hidden = true; $('vmF').src = 'about:blank' }, 250)
+  if (vmOpener && document.contains(vmOpener)) vmOpener.focus({ preventScroll: true })
 }
 const RYS_WA = '573117410242' // WhatsApp público de Grupo RYS (Facebook)
 const evTxt = () => `${st.type ? TYPES[st.type][0].toLowerCase() : 'un evento'}${st.place ? ' en ' + st.place.m + ' (' + st.place.d + ')' : ''}`
@@ -238,7 +297,7 @@ function render(keepScroll) {
   const h = location.hash.replace(/^#\/?/, '')
   const [p, a] = h.split('/')
   if (p === 'evento') { st.step = Math.min(+(a || 0) || 0, st.place ? (st.type ? (st.sel && st.sel.length ? 3 : 2) : 1) : 0); if (+(a || 0) !== st.step) history.replaceState(null, '', '#/evento/' + st.step) }
-  if ((p === 'artista' && !BY[a]) || ((p === 'artistas' || p === 'g') && a && !G[a])) { history.replaceState(null, '', '#/'); return render() }
+  if ((p === 'artista' && !BY[a]) || ((p === 'artistas' || p === 'g') && a && !G[a] && a !== 'videos')) { history.replaceState(null, '', '#/'); return render() }
   const tab = p === 'lista' ? 'lista' : p === 'evento' ? 'evento' : 'home'
   document.querySelectorAll('#tabs a').forEach(x => x.toggleAttribute('aria-current', x.dataset.tab === tab))
   if (p === 'g' && a) st.q = ''
@@ -252,7 +311,8 @@ function render(keepScroll) {
     if (!keepScroll) window.scrollTo(0, 0); route = h
     const h1 = app.querySelector('h1'); if (h1) { h1.tabIndex = -1; if (navs > 0) h1.focus({ preventScroll: true }); document.title = h1.textContent.replace(/\s+/g, ' ').trim() + ' · RYS Eventos' } ; centerChip()
   }
-  const aq = $('aq'); if (aq) aq.addEventListener('input', () => { st.q = aq.value; $('roster').innerHTML = vRoster(); document.querySelectorAll('.gchip').forEach(c => { const on = !st.q && c.getAttribute('href') === '#/g/' + st.genre; c.classList.toggle('on', on); c.toggleAttribute('aria-current', on) }) })
+  const aq = $('aq'); if (aq) aq.addEventListener('input', () => { st.q = aq.value; $('roster').innerHTML = vFeed(); document.querySelectorAll('.gchip').forEach(c => { const on = !st.q && c.getAttribute('href') === (st.genre === 'todo' ? '#/' : '#/g/' + st.genre); c.classList.toggle('on', on); c.toggleAttribute('aria-current', on) }) })
+  if (p === 'artista') loadTop(BY[a])
   if (p === 'evento' && st.step === 0) { const q = $('q'); q.addEventListener('input', search); q.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('res').querySelector('button'); if (b) b.click() } }) }
 }
 function search() {
@@ -289,7 +349,7 @@ function setPP(playing) {
 }
 function load(x) {
   player.cur = x
-  audio.src = AU + x.p
+  audio.src = x.p.startsWith('http') ? x.p : AU + x.p
   audio.play().catch(() => setPP(false))
   $('miniCover').src = photo(x.a.s, 1); $('miniT').textContent = x.t; $('miniA').textContent = x.a.n
   $('npPhoto').src = photo(x.a.s); $('npCover').src = cover(x.c, 400)
@@ -357,7 +417,8 @@ $('np').addEventListener('touchend', e => { if (sy !== null && e.changedTouches[
 $('miniOpen').onclick = openNP; $('npClose').onclick = closeNP
 $('miniX').onclick = () => { audio.pause(); $('mini').hidden = true; document.body.classList.remove('has-mini') }
 $('npA').onclick = () => closeNP()
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('np').hidden) closeNP() })
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('vm').hidden) return closeVideo(); if (e.key === 'Escape' && !$('np').hidden) closeNP() })
+$('vmX').onclick = closeVideo; $('vm').addEventListener('click', e => { if (e.target.id === 'vm') closeVideo() }); $('vmA').onclick = () => closeVideo()
 if ('mediaSession' in navigator) {
   navigator.mediaSession.setActionHandler('previoustrack', () => step(-1))
   navigator.mediaSession.setActionHandler('nexttrack', () => step(1))
@@ -368,6 +429,8 @@ if ('mediaSession' in navigator) {
 function applySize() { document.documentElement.classList.toggle('big', st.big); $('size').setAttribute('aria-pressed', st.big) }
 $('size').onclick = () => { st.big = !st.big; save(); applySize(); toast(st.big ? 'Letra más grande' : 'Letra normal') }
 document.addEventListener('click', e => {
+  const v = e.target.closest('[data-video]'); if (v) { openVideo(v.dataset.video); return }
+  const sc = e.target.closest('[data-scroll]'); if (sc) { const r = $(sc.dataset.scroll); if (r) r.scrollBy({ left: +sc.dataset.dir * r.clientWidth * .85, behavior: 'smooth' }); return }
   const b = e.target.closest('button'); if (!b || b.disabled || !app.contains(b)) return
   const d = b.dataset
   if (d.m) {
@@ -384,10 +447,12 @@ document.addEventListener('click', e => {
   if (d.finish) { save(); updateCount(); location.hash = '#/lista'; return }
   if (d.want) { toggleArt(d.want); render(true); syncAdd(); return }
   if (d.playall) { const l = listSongs(); if (l.length) { play(l, 0, 'list'); openNP() } return }
+  if (d.playgenre) { const l = inGenre(d.playgenre).map(a => SONGS[`${a.s}:0`]); play(l, 0, 'g:' + d.playgenre); openNP(); return }
   if (d.play) {
     const x = SONGS[d.play]
     if (isNow(d.play)) { toggle(); return }
-    const q = d.q === 'genre' ? (catHits() || inGenre(st.genre)).map(a => SONGS[`${a.s}:0`]) : BY[d.q] ? BY[d.q].songs.map((_, i) => SONGS[`${d.q}:${i}`]) : listSongs()
+    const sig = l => l.map(a => SONGS[`${a.s}:0`]), qq = d.q || ''
+    const q = qq.startsWith('g:') ? sig(catHits() || inGenre(qq.slice(2))) : qq === 'sig' ? sig(ARTISTS) : qq.startsWith('top:') ? (TOP[qq.slice(4)] || BY[qq.slice(4)].songs.map((_, i) => SONGS[`${qq.slice(4)}:${i}`])) : BY[qq] ? BY[qq].songs.map((_, i) => SONGS[`${qq}:${i}`]) : listSongs()
     const i = Math.max(0, q.findIndex(y => y.key === d.play)); play(q, i, d.q); return
   }
 })
