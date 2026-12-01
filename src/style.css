@@ -1,9 +1,9 @@
 :root {
   --bg: #000;
-  --s1: #0e0e10;
+  --s1: #141417;
   --s2: #17171a;
   --s3: #222226;
-  --line: rgba(255, 255, 255, .09);
+  --line: rgba(255, 255, 255, .14);
   --line2: rgba(255, 255, 255, .16);
   --tx: #f4f1ec;
   --tx2: #d2cdc4;
@@ -253,7 +253,7 @@ body:not(.is-playing) .eq i { animation-play-state: paused }
 .np-ctrl button { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50% }
 .np-ctrl button svg { width: 34px; height: 34px }
 .np-ctrl button path { fill: currentColor; stroke: none }
-.np-ctrl #prev path:last-child, .np-ctrl #next path:last-child { fill: none; stroke: currentColor; stroke-width: 2.6 }
+
 .np-ctrl .big { width: 84px; height: 84px; background: var(--tx); color: #000 }
 .np-ctrl .big svg { width: 40px; height: 40px }
 .np-add { align-self: center; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--line2); font-weight: 700; margin: 4px 0 0 }
@@ -301,3 +301,35 @@ h1:focus { outline: none }
 .np-add.on { background: none; color: var(--tx3) }
 .acard img { filter: saturate(.8) brightness(.88) contrast(1.04) }
 .ahero img { filter: saturate(.85) brightness(.82) }
+/* round 6 */
+.btn.primary:disabled { opacity: 1; background: var(--s3); color: var(--tx2) }
+.genre.on { border-color: var(--tx2) }
+.np-bar, .mini-bar { background: rgba(255, 255, 255, .3) }
+@keyframes spin { to { transform: rotate(360deg) } }
+.buffering #pp svg, .buffering #miniPP svg { opacity: 0 }
+#pp, #miniPP { position: relative }
+.buffering #pp::after, .buffering #miniPP::after { content: ""; position: absolute; inset: 0; margin: auto; width: 30px; height: 30px; border: 3px solid rgba(0,0,0,.18); border-top-color: #000; border-radius: 50%; animation: spin .8s linear infinite }
+.buffering #miniPP::after { border-color: rgba(255,255,255,.2); border-top-color: #fff }
+.buffering .eq i { animation-play-state: paused }
+.song-main:active, .add:active, .tabs a:active, .back:active, .gcard:active, .option:active, .pill:active { opacity: .55 }
+.np-ctrl button:active, .mini-pp:active { transform: scale(.9) }
+.np-ctrl button, .mini-pp { transition: transform .12s }
+.acard { transition: transform .15s } .acard:active { transform: scale(.97) } .acard:active img { transform: none }
+img.fade { opacity: 0; transition: opacity .35s } img.fade.ld { opacity: 1 }
+.sub { font-family: var(--sans); font-weight: 700; font-size: 1.3rem; line-height: 1.2; letter-spacing: -.01em; margin: 36px 0 8px }
+.txt b, .gtxt b, .option, .pill, .tabs a { font-weight: 600 }
+.h, .hero-txt h1, .ahero h1, .sub, .btn { text-wrap: balance }
+.lead, .empty p, .insight { text-wrap: pretty }
+.acard span { padding-top: 72px; background: linear-gradient(180deg, transparent, rgba(0,0,0,.6) 40%, rgba(0,0,0,.92)) }
+.ahero img { object-position: 50% 8% }
+.hero-txt { margin-top: -48px }
+.faces img { width: 44px; height: 44px } .faces img + img { margin-left: -14px } .genres .faces { width: 74px }
+svg { stroke-width: 2 } .add svg { width: 24px; height: 24px } .add.rm svg { width: 26px; height: 26px }
+.btn.primary svg { width: 24px; height: 24px }
+.tabs em { top: 2px; left: calc(50% + 6px); box-shadow: 0 0 0 2px #080809 }
+.option, .genre, .gcard, .placecard, .results button { padding-left: 16px; padding-right: 16px }
+.placecard { padding-right: 6px }
+.mini { width: calc(100% - 24px) }
+.song { border: 0; position: relative }
+.song::after { content: ""; position: absolute; left: 76px; right: 0; bottom: 0; height: 1px; background: var(--line) }
+.saved { display: flex; align-items: center; gap: 6px; color: var(--tx2); font-size: .9rem; margin: -6px 0 10px } .saved svg { width: 18px; height: 18px }

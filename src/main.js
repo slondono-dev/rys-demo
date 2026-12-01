@@ -16,8 +16,8 @@ const store = {
   set(k, v) { try { localStorage.setItem('rys.' + k, JSON.stringify(v)) } catch { } }
 }
 const I = {
-  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M8 5.5v13l11-6.5z"/></svg>',
-  pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>',
+  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M7.25 5.5v13l11-6.5z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect class="f" x="6.5" y="5" width="4" height="14" rx="1.2"/><rect class="f" x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>',
   plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   minus: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>',
@@ -62,27 +62,29 @@ function weights() {
 }
 const byWeight = w => [...GENRES].sort((a, b) => w[b] - w[a])
 // géneros que no encajan con el tipo de celebración (no se preseleccionan)
-const OFF = { boda: ['parrandera', 'champeta', 'tropical', 'reggaeton', 'carranga'], empresa: ['parrandera', 'champeta', 'carranga', 'popular'], cumple: [], pueblo: [] }
+const OFF = { boda: ['parrandera', 'champeta', 'tropical', 'reggaeton', 'carranga'], empresa: ['parrandera', 'champeta', 'carranga', 'popular'], cumple: [], pueblo: [], quince: ['parrandera', 'carranga'] }
 function preselect(w) {
   const off = [...(OFF[st.type] || []), ...(new Date().getMonth() === 11 || st.type === 'pueblo' ? [] : ['tropical'])]
   const pool = byWeight(w).filter(g => !off.includes(g) || w[g] >= 95)
   const sel = pool.slice(0, 5)
   if (!sel.some(g => G[g].e === 1)) { const calm = pool.find(g => G[g].e === 1); if (calm) sel[sel.length - 1] = calm }
+  if (!sel.some(g => G[g].e === 3)) { const d = pool.find(g => G[g].e === 3); if (d) sel[sel.length - 2] = d }
   return sel
 }
 const MOMENTS = {
   boda: [['Entrada y primer baile', 'Para los novios y la familia'], ['Cena y brindis', 'Mientras comen y celebran'], ['Hora loca', 'Todos a la pista']],
   pueblo: [['Alborada', 'Para abrir la fiesta'], ['Ambiente', 'Para tomarse unos tragos y charlar'], ['Hora loca', 'Que nadie se quede sentado']],
+  quince: [['Entrada y vals', 'La quinceañera y su papá'], ['Cena', 'Mientras comen y conversan'], ['A bailar', 'Toda la familia a la pista']],
   cumple: [['Llegada', 'Para recibir a los invitados'], ['Ambiente', 'Mientras comen y conversan'], ['A bailar', 'La parte más esperada']],
   empresa: [['Bienvenida', 'Mientras llegan los invitados'], ['Ambiente', 'Para conversar y compartir'], ['Cierre bailable', 'Para terminar en alto']]
 }
 
 function autoList() {
-  if (!st.place || !st.sel) return []
-  const w = weights(), out = []
-  ;[...st.sel].sort((a, b) => w[b] - w[a]).forEach(g => {
+  if (!st.place || !st.type) return []
+  const w = weights(), out = [], sel = st.sel || preselect(w)
+  ;[...sel].sort((a, b) => w[b] - w[a]).forEach(g => {
     const n = w[g] >= 85 ? 4 : w[g] >= 65 ? 3 : 2
-    inGenre(g).slice(0, n).forEach(a => { const k = `${a.s}:0`; if (!out.some(x => x.k === k)) out.push({ k, g }) })
+    inGenre(g).slice(0, n).forEach(a => { const k = `${a.s}:0`; if (!out.some(x => x.k === k || fold(SONGS[x.k].t) === fold(a.songs[0].t))) out.push({ k, g }) })
   })
   return out.filter(x => !st.removed.includes(x.k))
 }
@@ -109,6 +111,7 @@ function toggleSong(k, quiet) {
     if (!quiet) toast('Agregada a Mi lista')
   }
   save(); updateCount()
+  if (player.src === 'list' && player.cur) { player.queue = flatList(); const i = player.queue.findIndex(x => x.key === player.cur.key); player.idx = i < 0 ? Math.max(0, player.idx - 1) : i; $('npQ').textContent = `Canción ${player.idx + 1} de ${player.queue.length}` }
 }
 
 /* ---------- UI bits ---------- */
@@ -133,7 +136,7 @@ function songRow(x, opts = {}) {
     : `<button class="add ${on ? 'on' : ''}" data-toggle="${x.key}" aria-pressed="${on}" aria-label="${on ? 'Quitar ' + esc(x.t) + ' de mi lista' : 'Agregar ' + esc(x.t) + ' a mi lista'}">${on ? I.check + 'En lista' : I.plus + 'Agregar'}</button>`}
   </li>`
 }
-const pic = (s, cls = '') => `<img src="${photo(s, 'm')}" alt="" loading="lazy" ${cls}>`
+const pic = s => `<img src="${photo(s, 'm')}" alt="" loading="lazy" class="fade" onload="this.classList.add('ld')">`
 const faces = (list, n = 4) => `<span class="faces">${list.slice(0, n).map(a => `<img src="${photo(a.s, 1)}" alt="" loading="lazy">`).join('')}</span>`
 
 /* ---------- views ---------- */
@@ -216,6 +219,7 @@ function vList() {
     <a class="btn primary" href="#/evento">Armar la música de mi evento</a><a class="btn ghost" href="#/artistas">Escoger por artista</a></div>`
   return `<p class="eyebrow">${st.place ? esc(st.place.m) : 'Su evento'}${st.type ? ' · ' + TYPES[st.type][0] : ''}</p>
   <h1 class="h xl">Mi lista</h1>
+  <p class="saved">${I.check}Queda guardada en este teléfono</p>
   <p class="lead small">${n} canciones escogidas${st.type ? ' para su ' + TYPES[st.type][0].toLowerCase() : ''}. Toque una para escucharla.</p>
   <button class="btn primary slim" data-playall="1">${I.play}Escuchar todo</button>
   ${ms.map(m => `<h2 class="sub">${m.n}<small>${m.d}</small></h2><ul class="songs">${m.items.map(x => songRow(x, { rm: 1 })).join('')}</ul>`).join('')}
@@ -230,7 +234,8 @@ let route = ''
 function render(keepScroll) {
   const h = location.hash.replace(/^#\/?/, '')
   const [p, a] = h.split('/')
-  if (p === 'evento') { st.step = Math.min(+(a || 0) || 0, st.place ? (st.type ? 2 : 1) : 0) }
+  if (p === 'evento') { st.step = Math.min(+(a || 0) || 0, st.place ? (st.type ? 2 : 1) : 0); if (+(a || 0) !== st.step) history.replaceState(null, '', '#/evento/' + st.step) }
+  if ((p === 'artista' && !BY[a]) || (p === 'artistas' && a && !G[a])) { history.replaceState(null, '', '#/artistas'); return render() }
   const tab = p === 'artistas' || p === 'artista' ? 'artistas' : p === 'lista' ? 'lista' : p === 'evento' ? 'evento' : 'home'
   document.querySelectorAll('#tabs a').forEach(x => x.toggleAttribute('aria-current', x.dataset.tab === tab || (tab === 'evento' && x.dataset.tab === 'home')))
   const html = p === 'evento' ? vEvent() : p === 'artistas' ? (a && G[a] ? vGenre(a) : vArtists()) : p === 'artista' ? vArtist(a) : p === 'lista' ? vList() : vHome()
@@ -254,10 +259,15 @@ function search() {
     : `<li class="none">No lo encontramos. Revise cómo está escrito.</li>`
 }
 let navs = 0
-window.addEventListener('hashchange', () => { navs++; render() })
+const stack = [location.hash || '#/']
+window.addEventListener('hashchange', () => {
+  navs++; const h = location.hash || '#/'
+  if (stack.length > 1 && stack[stack.length - 2] === h) stack.pop(); else stack.push(h)
+  render()
+})
 const goStep = n => { location.hash = `#/evento/${n}` }
 $('back').onclick = () => {
-  if (navs > 0) { history.back(); return }
+  if (stack.length > 1) { history.back(); return }
   if (location.hash.startsWith('#/evento') && st.step > 0) { goStep(st.step - 1); return }
   location.hash = location.hash.startsWith('#/artista/') ? '#/artistas' : '#/'
 }
@@ -288,12 +298,18 @@ function load(x) {
   }
 }
 function syncAdd() { if (!player.cur) return; const on = inList(player.cur.key); $('npAdd').innerHTML = (on ? I.minus + 'Quitar de mi lista' : I.plus + 'Agregar a mi lista'); $('npAdd').classList.toggle('on', on) }
-function play(queue, idx) { player.queue = queue; player.idx = idx; load(queue[idx]) }
+function play(queue, idx, src) { player.queue = queue; player.idx = idx; player.src = src; player.done = false; load(queue[idx]) }
 function step(d) { if (!player.queue.length) return; player.idx = (player.idx + d + player.queue.length) % player.queue.length; load(player.queue[player.idx]) }
-function toggle() { if (!player.cur) return; audio.paused ? audio.play() : audio.pause() }
+function toggle() { if (!player.cur) return; if (player.done) { player.done = false; return play(player.queue, 0, player.src) } audio.paused ? audio.play() : audio.pause() }
 audio.addEventListener('play', () => setPP(true))
+;['waiting', 'loadstart'].forEach(ev => audio.addEventListener(ev, () => document.body.classList.add('buffering')))
+;['playing', 'pause', 'error'].forEach(ev => audio.addEventListener(ev, () => document.body.classList.remove('buffering')))
 audio.addEventListener('pause', () => setPP(false))
-audio.addEventListener('ended', () => { if (player.idx < player.queue.length - 1) step(1); else setPP(false) })
+audio.addEventListener('ended', () => {
+  if (player.idx < player.queue.length - 1) return step(1)
+  setPP(false); player.done = true
+  if (player.queue.length > 1) { $('npQ').textContent = 'Terminó la lista'; toast('Terminó la lista. Toque ▶ para oírla de nuevo.') }
+})
 let fails = 0
 audio.addEventListener('playing', () => { fails = 0 })
 audio.addEventListener('error', () => {
@@ -346,20 +362,26 @@ $('size').onclick = () => { st.big = !st.big; save(); applySize(); toast(st.big 
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled || !app.contains(b)) return
   const d = b.dataset
-  if (d.m) { const changed = !st.place || st.place.m !== d.m; st.place = { m: d.m, d: d.d }; if (changed) { st.sel = null; st.removed = [] } save(); updateCount(); goStep(1); return }
+  if (d.m) {
+    const changed = !st.place || st.place.m !== d.m || st.place.d !== d.d
+    const prev = { place: st.place, sel: st.sel, removed: st.removed }
+    st.place = { m: d.m, d: d.d }
+    if (changed) { st.sel = null; st.removed = []; if (prev.place && prev.sel) toast(`Cambió a ${d.m}`, () => { Object.assign(st, prev); save(); updateCount(); render() }) }
+    save(); updateCount(); goStep(1); return
+  }
   if (d.step) { goStep(+d.step); return }
   if (d.type) { if (st.type !== d.type) st.sel = null; st.type = d.type; save(); goStep(2); return }
   if (d.g) { st.sel = st.sel.includes(d.g) ? st.sel.filter(x => x !== d.g) : [...st.sel, d.g]; save(); render(true); return }
   if (d.edit) { goStep(st.place && st.type ? 2 : 0); return }
   if (d.finish) { save(); updateCount(); location.hash = '#/lista'; return }
   if (d.toggle) { toggleSong(d.toggle); render(true); syncAdd(); return }
-  if (d.playall) { const l = flatList(); if (l.length) { play(l, 0); openNP() } return }
+  if (d.playall) { const l = flatList(); if (l.length) { play(l, 0, 'list'); openNP() } return }
   if (d.playgenre) { const l = inGenre(d.playgenre).map(a => SONGS[`${a.s}:0`]); play(l, 0); openNP(); return }
   if (d.play) {
     const x = SONGS[d.play]
     if (isNow(d.play)) { toggle(); return }
     const q = d.q === 'artist' ? x.a.songs.map((_, i) => SONGS[`${x.a.s}:${i}`]) : flatList()
-    const i = Math.max(0, q.findIndex(y => y.key === d.play)); play(q, i); return
+    const i = Math.max(0, q.findIndex(y => y.key === d.play)); play(q, i, d.q === 'artist' ? 'artist' : 'list'); return
   }
 })
 let heroI = 0
