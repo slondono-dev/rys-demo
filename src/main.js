@@ -152,8 +152,8 @@ function vCatalog(g) {
   g = G[g] || g === 'videos' ? g : (st.q ? st.genre : 'todo'); st.genre = g; save()
   const chips = [['todo', 'Todo'], ['videos', 'Videos'], ...GENRES.map(x => [x, G[x].n])]
   return `<section class="catalog">
-    <div class="search glass top-search">${I.search}<input id="aq" type="search" autocomplete="off" enterkeyhint="search" placeholder="Buscar artista, canción o video" aria-label="Buscar artista, canción o video" value="${esc(st.q)}"></div>
-    <nav class="gbar" aria-label="Filtros"><div class="gchips">${chips.map(([k, n]) => { const on = k === g && !st.q; return `<a href="#/${k === 'todo' ? '' : 'g/' + k}" class="gchip ${on ? 'on' : ''}" ${on ? 'aria-current="true"' : ''}>${n}</a>` }).join('')}</div></nav>
+    <div class="toolbar"><div class="search glass top-search">${I.search}<input id="aq" type="search" autocomplete="off" enterkeyhint="search" placeholder="Buscar artista, canción o video" aria-label="Buscar artista, canción o video" value="${esc(st.q)}"></div>
+    <nav class="gbar" aria-label="Filtros"><div class="gchips">${chips.map(([k, n]) => { const on = k === g && !st.q; return `<a href="#/${k === 'todo' ? '' : 'g/' + k}" class="gchip ${on ? 'on' : ''}" ${on ? 'aria-current="true"' : ''}>${n}</a>` }).join('')}</div></nav></div>
     <div id="roster">${vFeed()}</div>
   </section>`
 }
@@ -218,7 +218,8 @@ async function loadTop(a) {
     const seen = new Set()
     TOP[a.s] = (d.data || []).filter(x => x.preview && !seen.has(fold(x.title_short)) && seen.add(fold(x.title_short))).map((x, i) => {
       const k = `${a.s}:d${i}`
-      SONGS[k] = { key: k, t: x.title_short, p: x.preview, c: x.album.cover_big, al: x.album.title, dur: x.duration, a }
+      const sc = t => /[a-záéíóúñ]/.test(t) && t === t.replace(/\b\p{Ll}/gu, c => c.toUpperCase()) ? t.charAt(0) + t.slice(1).toLowerCase() : t
+      SONGS[k] = { key: k, t: sc(x.title_short), p: x.preview, c: x.album.cover_big, al: fold(x.album.title) === fold(x.title_short) ? '' : x.album.title, dur: x.duration, a }
       return SONGS[k]
     })
   } catch { TOP[a.s] = null }
@@ -306,7 +307,7 @@ function render(keepScroll) {
   const sub = p === 'artista' || (p === 'evento' && st.step > 0)
   const isNew = h !== route
   $('back').hidden = !sub
-  document.body.dataset.page = p || 'home'
+  document.body.dataset.page = p || 'home'; document.body.classList.toggle('is-sub', sub)
   if (isNew) {
     if (!keepScroll) window.scrollTo(0, 0); route = h
     const h1 = app.querySelector('h1'); if (h1) { h1.tabIndex = -1; if (navs > 0) h1.focus({ preventScroll: true }); document.title = h1.textContent.replace(/\s+/g, ' ').trim() + ' · RYS Eventos' } ; centerChip()
@@ -426,8 +427,8 @@ if ('mediaSession' in navigator) {
 }
 
 /* ---------- events ---------- */
-function applySize() { document.documentElement.classList.toggle('big', st.big); $('size').setAttribute('aria-pressed', st.big) }
-$('size').onclick = () => { st.big = !st.big; save(); applySize(); toast(st.big ? 'Letra más grande' : 'Letra normal') }
+function applySize() { document.documentElement.classList.toggle('big', st.big); $('size').setAttribute('aria-pressed', st.big); $('size2').setAttribute('aria-pressed', st.big) }
+$('size').onclick = $('size2').onclick = () => { st.big = !st.big; save(); applySize(); toast(st.big ? 'Letra más grande' : 'Letra normal') }
 document.addEventListener('click', e => {
   const v = e.target.closest('[data-video]'); if (v) { openVideo(v.dataset.video); return }
   const sc = e.target.closest('[data-scroll]'); if (sc) { const r = $(sc.dataset.scroll); if (r) r.scrollBy({ left: +sc.dataset.dir * r.clientWidth * .85, behavior: 'smooth' }); return }

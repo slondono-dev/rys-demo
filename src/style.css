@@ -703,3 +703,78 @@ body.vm-open { overflow: hidden }
 @media (min-width: 960px) { .vmodal { place-items: center } }
 .vm-meta { flex-wrap: wrap }
 @media (min-width: 960px) { .vm-in { width: min(100%, 980px, calc((100vh - 300px) * 16 / 9 + 28px)) } }
+
+/* ================= v6: desktop app shell (sidebar + toolbar) ================= */
+.side-logo, .side-foot { display: none }
+@media (min-width: 960px) {
+  :root { --side: 248px; --pad: 40px }
+  body, body.has-mini { padding-bottom: 40px }
+  body.has-mini { padding-bottom: 116px }
+  .shell { max-width: none; margin: 0 0 0 var(--side); padding: 0 var(--pad) }
+  .view { max-width: 1400px; margin: 0 auto }
+  /* sidebar */
+  .tabs { inset: 0 auto 0 0; transform: none; width: var(--side); height: auto; padding: 28px 16px 24px; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 4px; border-radius: 0; border: 0; border-right: 1px solid rgba(236,218,142,.12); background: linear-gradient(180deg, rgba(20,17,11,.92), rgba(6,5,4,.96)); box-shadow: none }
+  .tabs::before { display: none }
+  .side-logo { display: flex; align-items: center; gap: 8px; padding: 0 12px 26px; margin-bottom: 8px; border-bottom: 1px solid rgba(236,218,142,.12) }
+  .side-logo img { height: 40px; width: auto } .side-logo img + img { height: 22px }
+  .tabs a:not(.side-logo) { flex: none; flex-direction: row; justify-content: flex-start; gap: 14px; min-height: 52px; padding: 0 16px; border-radius: 14px; font-size: 1.02rem; color: var(--tx2); max-width: none }
+  .tabs a:not(.side-logo) svg { width: 22px; height: 22px }
+  .tabs a:not(.side-logo):hover { background: rgba(255,255,255,.05); color: var(--tx) }
+  .tabs a[aria-current] { background: rgba(236,218,142,.12); color: var(--g4) }
+  .tabs em { position: static; margin-left: auto }
+  .side-foot { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding: 18px 12px 0; border-top: 1px solid rgba(236,218,142,.12) }
+  .side-foot p { margin: 0; color: var(--tx3); font-size: .9rem }
+  .side-wa { display: flex; align-items: center; justify-content: center; min-height: 46px; border-radius: 999px; font-weight: 700; color: #1d1405; background: var(--brushed), var(--gold-metal) }
+  .side-size { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 4px; color: var(--tx2); font-weight: 600 }
+  .side-size span { font-family: var(--serif); font-size: 1rem } .side-size .b { font-size: 1.35rem; margin-right: 8px }
+  .side-size[aria-pressed="true"] { color: var(--g4) }
+  /* top bar: only for back navigation */
+  .top { display: flex; height: 64px; margin: 0 calc(var(--pad) * -1); padding: 0 var(--pad); background: rgba(0,0,0,.6) }
+  .top .logo, .top .size { display: none }
+  .back { margin-left: -8px }
+  body[data-page="home"] .top, body[data-page="g"] .top, body[data-page="lista"] .top, body[data-page="evento"]:not(.is-sub) .top { display: none }
+  /* home toolbar: search + filters together, full-bleed */
+  .catalog { padding-top: 0 }
+  .top-search { position: static; transform: none; max-width: 640px; margin: 0 }
+  .top-search input { height: 52px; font-size: 1.02rem }
+  .toolbar { position: sticky; top: 0; z-index: 25; margin: 0 calc(var(--pad) * -1); padding: 18px var(--pad) 14px; background: rgba(0,0,0,.72); -webkit-backdrop-filter: blur(20px) saturate(150%); backdrop-filter: blur(20px) saturate(150%); border-bottom: 1px solid rgba(236,218,142,.1) }
+  .toolbar .gbar { position: static; margin: 14px 0 0; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none }
+  .gchips { flex-wrap: wrap; overflow: visible }
+  .shelf:first-child { margin-top: 26px }
+  /* player bar beside sidebar */
+  .mini { left: var(--side); width: auto; right: 0 }
+  .toast { left: calc(50% + var(--side) / 2) }
+  .sticky { bottom: 20px } body.has-mini .sticky { bottom: 96px }
+  .banner { margin: 0 calc(var(--pad) * -1); padding: 56px var(--pad) 28px }
+  .vmodal { left: var(--side) }
+  .np { left: var(--side) }
+}
+/* v6 round 2 */
+@media (min-width: 960px) {
+  .tabs .side-logo { flex: none; flex-direction: row; justify-content: flex-start; min-height: 0; padding: 0 12px 24px; border-radius: 0; background: none }
+  .tabs .side-logo::before, .tabs .side-logo::after, .tabs .side-wa::before { display: none }
+  .tabs .side-wa { flex: none; flex-direction: row; justify-content: center; min-height: 46px; padding: 0 16px; font-size: .98rem; color: #1d1405; max-width: none; position: relative; overflow: hidden }
+  .side-size { white-space: nowrap }
+  .top-search { position: relative }
+  .gchips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 92%, transparent); mask-image: linear-gradient(90deg, #000 92%, transparent); padding-right: 40px }
+  .gchip { padding: 0 16px }
+  .view.evento, .view.lista { padding-top: 28px }
+  body.is-sub .view.evento { padding-top: 8px }
+  .toast { top: auto; bottom: 28px } body.has-mini .toast { bottom: 100px }
+  .mini-open { max-width: none }
+}
+@media (min-width: 960px) {
+  .tabs a.side-wa, .tabs a.side-wa:hover { color: #1d1405; justify-content: center; min-height: 46px; border-radius: 999px; background: var(--brushed), var(--gold-metal); font-weight: 800 }
+  .top-search { left: auto }
+}
+@media (min-width: 960px) and (max-width: 1279px) { .quick-grid { grid-auto-columns: calc((100% - 18px) / 2) } }
+.tabs .side-logo, .tabs .side-foot { display: none }
+@media (min-width: 960px) { .tabs .side-logo, .tabs .side-foot { display: flex } }
+.binfo > div { min-width: 0 }
+.binfo .acts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) }
+.block, .songs { min-width: 0; max-width: 100% }
+.songs { overflow: hidden }
+.song-main .txt { flex: 1 1 0; min-width: 0; overflow: hidden }
+#app, .view, .view > *, .artist2 > * { min-width: 0 }
+.shell { overflow-x: clip }
+body { display: block } .shell { min-width: 0 }
