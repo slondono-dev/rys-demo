@@ -143,7 +143,7 @@ const quick = list => `<ul class="quick-grid">${list.map(a => { const x = SONGS[
   <span class="art"><img src="${photo(a.s, 1)}" alt="" loading="lazy">${eq}</span><span class="txt"><b>${esc(x.t)}</b><span>${esc(a.n)}</span></span><span class="pbtn">${I.play}</span></button></li>` }).join('')}</ul>`
 function catHits() {
   const q = fold(st.q.trim())
-  return q ? ARTISTS.filter(a => a.f.includes(q) || a.songs.some(x => fold(x.t).includes(q)) || a.v.some(v => fold(v[1]).includes(q))) : null
+  return q ? ARTISTS.filter(a => a.f.includes(q) || a.songs.some(x => fold(x.t).includes(q))) : null
 }
 function vFeed() {
   const hits = catHits(), g = st.genre
@@ -151,11 +151,10 @@ function vFeed() {
     if (!hits.length) return `<div class="nores glass"><h2>Sin resultados</h2><p>No encontramos "${esc(st.q)}". Pruebe con otro nombre o toque un género.</p></div>`
     return `<div class="ghead"><h2>Resultados</h2><span class="gcount">${hits.length} ${hits.length === 1 ? 'artista' : 'artistas'}</span></div><ul class="agrid2">${hits.map(acard).join('')}</ul>`
   }
-  const l = inGenre(g), vs = VIDS.filter(v => l.includes(v.a) && v.i === 0)
+  const l = inGenre(g)
   return `<div class="ghead"><div><h2>${G[g].n}</h2><p class="gdesc">${esc(G[g].d)} · ${l.length} ${l.length === 1 ? 'artista' : 'artistas'}</p></div>
       <button class="btn ghost slim fit" data-playgenre="${g}">${I.play}Escuchar todo</button></div>
-    <ul class="agrid2">${l.map(acard).join('')}</ul>
-    ${vs.length ? shelf('g-v', '', 'Videos de ' + G[g].n.toLowerCase(), vs.map(vcard).join(''), 'videos') : ''}`
+    <ul class="agrid2">${l.map(acard).join('')}</ul>`
 }
 function vCatalog(g) {
   g = G[g] ? g : (G[st.genre] ? st.genre : GENRES[0]); st.genre = g; save()
@@ -236,7 +235,7 @@ function topRows(a) {
 }
 function vArtist(s) {
   const a = BY[s]; if (!a) return vCatalog()
-  const vs = VIDS.filter(v => v.a === a), others = inGenre(a.g[0]).filter(x => x !== a)
+  const others = inGenre(a.g[0]).filter(x => x !== a)
   return `<section class="artist2">
     <div class="banner"><img src="${photo(a.s)}" alt="" class="bg"><div class="bfade"></div>
       <div class="binfo"><img src="${photo(a.s, 'm')}" alt="Foto de ${esc(a.n)}" class="bpic">
@@ -244,7 +243,6 @@ function vArtist(s) {
         <div class="acts"><button class="btn primary slim" data-play="${a.s}:0" data-q="top:${a.s}">${I.play}<span>Escuchar</span></button>${wantBtn(a, 'btn ghost slim')}</div>
         <a class="btn wa-line slim" href="${waArtist(a)}" target="_blank" rel="noopener">${I.wa}Cotizar por WhatsApp</a></div></div></div>
     <section class="block"><h2 class="sub">Canciones populares</h2><ol class="songs top3" id="toplist">${topRows(a)}</ol></section>
-    ${vs.length ? shelf('a-v', '', 'Videos', vs.map(vcard).join(''), 'videos') : ''}
     ${others.length ? shelf('a-o', '', 'Más de ' + G[a.g[0]].n.toLowerCase(), others.map(acard).join(''), 'artists') : ''}
   </section>`
 }
