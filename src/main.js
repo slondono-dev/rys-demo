@@ -42,9 +42,9 @@ Object.entries(MUNIS).forEach(([d, l]) => [...new Set(l.split('|'))].forEach(m =
 
 const st = {
   place: store.get('place', null), type: store.get('type', null), sel: store.get('sel', null),
-  added: store.get('added', []), removed: store.get('removed', []), step: 0, big: store.get('big', false)
+  added: store.get('added', []), removed: store.get('removed', []), step: 0, big: store.get('big', false), genre: store.get('genre', null)
 }
-const save = () => { ['place', 'type', 'sel', 'added', 'removed', 'big'].forEach(k => store.set(k, st[k])) }
+const save = () => { ['place', 'type', 'sel', 'added', 'removed', 'big', 'genre'].forEach(k => store.set(k, st[k])) }
 
 function profile(p) {
   let key = D2P[p.d] || 'antioquia'
@@ -155,6 +155,29 @@ const pic = s => `<img src="${photo(s, 'm')}" alt="" loading="lazy" class="fade"
 const faces = (list, n = 4) => `<span class="faces">${list.slice(0, n).map(a => `<img src="${photo(a.s, 1)}" alt="" loading="lazy">`).join('')}</span>`
 
 /* ---------- views ---------- */
+const GORDER = ['salsa', 'vallenato', 'popular', 'merengue', 'reggaeton', 'bachata', 'ranchera', 'tropical', 'cumbia', 'parrandera', 'champeta', 'pacifico', 'llanera', 'carranga', 'andina', 'tango', 'vals'].filter(g => GENRES.includes(g))
+function vCatalog(g) {
+  g = G[g] ? g : (G[st.genre] ? st.genre : GORDER[0]); st.genre = g; save()
+  const l = inGenre(g)
+  return `<section class="catalog">
+    <header class="cat-head">
+      <p class="eyebrow gold-text">RYS · Catálogo de artistas</p>
+      <h1 class="h xl">¿A quién tenemos?</h1>
+      <p class="lead small">Escoja un género. Toque <span class="inline-play">${I.play}</span> y escuche la canción que identifica a cada artista.</p>
+    </header>
+    <nav class="gbar" aria-label="Géneros"><div class="gscroll">${GORDER.map(x => `<a href="#/g/${x}" class="gchip ${x === g ? 'on' : ''}" ${x === g ? 'aria-current="true"' : ''}>${G[x].n}</a>`).join('')}</div></nav>
+    <div class="gtitle"><h2>${G[g].n}</h2><span>${l.length} ${l.length === 1 ? 'artista' : 'artistas'}</span></div>
+    <ul class="roster">${l.map((a, i) => { const x = SONGS[`${a.s}:0`], now = isNow(x.key); return `<li class="rcard ${now ? 'now' : ''}" data-row="${x.key}">
+      <a class="rphoto" href="#/artista/${a.s}" aria-label="Ver a ${esc(a.n)}"><img src="${photo(a.s)}" alt="" ${i > 1 ? 'loading="lazy"' : ''} class="fade" onload="this.classList.add('ld')"></a>
+      <div class="rinfo">
+        <h3><a href="#/artista/${a.s}">${esc(a.n)}</a></h3>
+        <p class="rsong"><small>La canción que lo identifica</small><b>${esc(x.t)}</b></p>
+      </div>
+      <button class="rplay" data-play="${x.key}" data-q="genre" aria-label="Escuchar ${esc(x.t)} de ${esc(a.n)}"><span class="pi">${I.play}</span><span class="pa">${I.pause}</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></button>
+    </li>` }).join('')}</ul>
+    <a class="btn ghost" href="#/evento">Armar la música de un evento</a>
+  </section>`
+}
 function vHome() {
   const pick = ['karol-g', 'jessi-uribe', 'alejandro-fernandez', 'oscar-d-leon', 'pipe-bueno', 'feid'].map(s => BY[s]).filter(Boolean)
   return `<section class="home">
@@ -219,7 +242,7 @@ function vArtist(s) {
     <a class="btn ghost slim" href="${waArtist(a)}" target="_blank" rel="noopener">${I.wa}${LEGADO.has(a.s) ? 'Cotizar su música en vivo' : 'Cotizar a ' + esc(a.n)}</a>
     <h2 class="sub">Sus canciones más conocidas</h2>
     <ul class="songs">${a.songs.map((x, i) => songRow(SONGS[`${a.s}:${i}`], { q: 'artist', noArtist: true })).join('')}</ul>
-    <h2 class="sub">También en ${G[a.g[0]].n.toLowerCase()}</h2>
+    <h2 class="sub">Más artistas de ${G[a.g[0]].n.toLowerCase()}</h2>
     <ul class="rail">${inGenre(a.g[0]).filter(x => x !== a).map(x => `<li><a href="#/artista/${x.s}"><img src="${photo(x.s, 1)}" alt="" loading="lazy"><span>${esc(x.n)}</span></a></li>`).join('')}</ul>
   </section>`
 }
@@ -255,18 +278,18 @@ function render(keepScroll) {
   const h = location.hash.replace(/^#\/?/, '')
   const [p, a] = h.split('/')
   if (p === 'evento') { st.step = Math.min(+(a || 0) || 0, st.place ? (st.type ? 2 : 1) : 0); if (+(a || 0) !== st.step) history.replaceState(null, '', '#/evento/' + st.step) }
-  if ((p === 'artista' && !BY[a]) || (p === 'artistas' && a && !G[a])) { history.replaceState(null, '', '#/artistas'); return render() }
-  const tab = p === 'artistas' || p === 'artista' ? 'artistas' : p === 'lista' ? 'lista' : p === 'evento' ? 'evento' : 'home'
-  document.querySelectorAll('#tabs a').forEach(x => x.toggleAttribute('aria-current', x.dataset.tab === tab || (tab === 'evento' && x.dataset.tab === 'home')))
-  const html = p === 'evento' ? vEvent() : p === 'artistas' ? (a && G[a] ? vGenre(a) : vArtists()) : p === 'artista' ? vArtist(a) : p === 'lista' ? vList() : vHome()
+  if ((p === 'artista' && !BY[a]) || ((p === 'artistas' || p === 'g') && a && !G[a])) { history.replaceState(null, '', '#/'); return render() }
+  const tab = p === 'lista' ? 'lista' : p === 'evento' ? 'evento' : 'home'
+  document.querySelectorAll('#tabs a').forEach(x => x.toggleAttribute('aria-current', x.dataset.tab === tab))
+  const html = p === 'evento' ? vEvent() : p === 'artista' ? vArtist(a) : p === 'lista' ? vList() : vCatalog(p === 'g' || p === 'artistas' ? a : null)
   app.innerHTML = `<div class="view ${p || 'home'} ${h !== route ? 'enter' : ''}">${html}</div>`
-  const sub = (p === 'artistas' && a) || p === 'artista' || (p === 'evento' && st.step > 0)
+  const sub = p === 'artista' || (p === 'evento' && st.step > 0)
   const isNew = h !== route
   $('back').hidden = !sub
   document.body.dataset.page = p || 'home'
   if (isNew) {
     if (!keepScroll) window.scrollTo(0, 0); route = h
-    const h1 = app.querySelector('h1'); if (h1) { h1.tabIndex = -1; if (navs > 0) h1.focus({ preventScroll: true }); document.title = h1.textContent.replace(/\s+/g, ' ').trim() + ' · RYS Eventos' }
+    const h1 = app.querySelector('h1'); if (h1) { h1.tabIndex = -1; if (navs > 0) h1.focus({ preventScroll: true }); document.title = h1.textContent.replace(/\s+/g, ' ').trim() + ' · RYS Eventos' } ; centerChip()
   }
   if (p === 'evento' && st.step === 0) { const q = $('q'); q.addEventListener('input', search); q.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('res').querySelector('button'); if (b) b.click() } }) }
 }
@@ -281,15 +304,17 @@ function search() {
 let navs = 0
 const stack = [location.hash || '#/']
 window.addEventListener('hashchange', () => {
+  const gchg = /^#\/g\//.test(location.hash) && /^g\//.test(route)
   navs++; const h = location.hash || '#/'
   if (stack.length > 1 && stack[stack.length - 2] === h) stack.pop(); else stack.push(h)
-  render()
+  render(gchg); if (gchg) { const b = document.querySelector('.gtitle'); if (b && window.scrollY > b.offsetTop - 120) window.scrollTo({ top: b.offsetTop - 130 }) }
 })
+function centerChip() { const on = document.querySelector('.gchip.on'), sc = on && on.parentElement; if (sc) sc.scrollLeft = on.offsetLeft - (sc.clientWidth - on.offsetWidth) / 2 }
 const goStep = n => { location.hash = `#/evento/${n}` }
 $('back').onclick = () => {
   if (stack.length > 1) { history.back(); return }
   if (location.hash.startsWith('#/evento') && st.step > 0) { goStep(st.step - 1); return }
-  location.hash = location.hash.startsWith('#/artista/') ? '#/artistas' : '#/'
+  location.hash = location.hash.startsWith('#/artista/') ? '#/g/' + (BY[location.hash.split('/')[2]]?.g[0] || '') : '#/'
 }
 
 /* ---------- player ---------- */
@@ -312,7 +337,7 @@ function load(x) {
   $('npQ').textContent = player.queue.length > 1 ? `Canción ${player.idx + 1} de ${player.queue.length}` : 'Reproduciendo'
   syncAdd()
   $('mini').hidden = false; document.body.classList.add('has-mini')
-  document.querySelectorAll('.song').forEach(r => r.classList.toggle('now', r.dataset.row === x.key))
+  document.querySelectorAll('[data-row]').forEach(r => r.classList.toggle('now', r.dataset.row === x.key))
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({ title: x.t, artist: x.a.n, album: 'RYS Eventos', artwork: [{ src: cover(x.c, 600), sizes: '600x600', type: 'image/jpeg' }] })
   }
@@ -401,8 +426,8 @@ document.addEventListener('click', e => {
   if (d.play) {
     const x = SONGS[d.play]
     if (isNow(d.play)) { toggle(); return }
-    const q = d.q === 'artist' ? x.a.songs.map((_, i) => SONGS[`${x.a.s}:${i}`]) : flatList()
-    const i = Math.max(0, q.findIndex(y => y.key === d.play)); play(q, i, d.q === 'artist' ? 'artist' : 'list'); return
+    const q = d.q === 'artist' ? x.a.songs.map((_, i) => SONGS[`${x.a.s}:${i}`]) : d.q === 'genre' ? inGenre(st.genre).map(a => SONGS[`${a.s}:0`]) : flatList()
+    const i = Math.max(0, q.findIndex(y => y.key === d.play)); play(q, i, d.q === 'list' ? 'list' : d.q); return
   }
 })
 let heroI = 0

@@ -348,3 +348,64 @@ svg { stroke-width: 2 } .add svg { width: 24px; height: 24px } .add.rm svg { wid
 @media (max-width: 374px) { .add:not(.rm) { width: 52px; padding: 0; justify-content: center; font-size: 0 } .add:not(.rm) svg { width: 22px; height: 22px } }
 .song .txt b { overflow-wrap: anywhere }
 .mosaic figcaption { top: 20px }
+
+/* ================= v3: metallic gold + textures + catalog ================= */
+:root {
+  --g1: #5c4210; --g2: #9c7425; --g3: #d4ae57; --g4: #f6e3a8; --g5: #b88a2e;
+  --gold-metal: linear-gradient(135deg, #6b4d14 0%, #a8802d 18%, #e2c06a 38%, #fbecbd 50%, #d9b25a 62%, #9a7224 82%, #5e4311 100%);
+  --gold-line: linear-gradient(90deg, transparent, #a8802d 20%, #f2d98f 50%, #a8802d 80%, transparent);
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --brushed: repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 1px, rgba(0,0,0,.05) 1px 2px, transparent 2px 4px);
+}
+/* textured black: fine grain + soft top light */
+body { background: #000 radial-gradient(120% 60% at 50% -10%, rgba(212,174,87,.10), transparent 60%) no-repeat }
+body::before { content: ""; position: fixed; inset: 0; z-index: 100; pointer-events: none; background-image: var(--grain); opacity: .07; mix-blend-mode: overlay }
+.gold-text { background: var(--gold-metal); -webkit-background-clip: text; background-clip: text; color: transparent }
+/* metallic gold primary */
+.btn.primary, .btn.wa { position: relative; overflow: hidden; color: #1d1405; background: var(--brushed), var(--gold-metal); background-size: auto, 200% 100%; box-shadow: 0 1px 0 rgba(255,245,210,.6) inset, 0 -1px 0 rgba(60,40,5,.5) inset, 0 10px 26px -10px rgba(212,174,87,.45); text-shadow: 0 1px 0 rgba(255,240,200,.45) }
+.btn.primary::after, .btn.wa::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.45) 50%, transparent 65%); transform: translateX(-120%); transition: transform .9s ease }
+.btn.primary:hover::after, .btn.primary:focus-visible::after { transform: translateX(120%) }
+.btn.primary:disabled { background: var(--s3); color: var(--tx2); box-shadow: none; text-shadow: none }
+.top::after { background: var(--gold-line); opacity: .55 }
+.logo { color: transparent; background: var(--gold-metal); -webkit-background-clip: text; background-clip: text }
+.logo span { -webkit-text-fill-color: var(--tx2) }
+.tabs { border-top: 0 } .tabs::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--gold-line); opacity: .45 }
+.tabs a[aria-current] svg { color: var(--g3) }
+.tabs em { background: var(--gold-metal); color: #1d1405 }
+
+/* catalog */
+.catalog .cat-head { padding-top: 4px }
+.catalog .h.xl { margin-bottom: 8px }
+.inline-play { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--gold-metal); color: #1d1405; vertical-align: -6px }
+.inline-play svg { width: 14px; height: 14px }
+.gbar { position: sticky; top: calc(54px + env(safe-area-inset-top, 0px)); z-index: 20; margin: 6px calc(var(--pad) * -1) 0; padding: 10px 0; background: rgba(0,0,0,.86); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px) }
+.gscroll { display: flex; gap: 10px; overflow-x: auto; padding: 0 var(--pad); scrollbar-width: none; scroll-snap-type: x proximity }
+.gscroll::-webkit-scrollbar { display: none }
+.gchip { flex: none; scroll-snap-align: start; min-height: 52px; display: flex; align-items: center; padding: 0 22px; border-radius: 999px; border: 1px solid var(--line2); font-weight: 600; font-size: 1.02rem; color: var(--tx2); background: var(--s1) }
+.gchip.on { color: #1d1405; border-color: transparent; background: var(--brushed), var(--gold-metal); box-shadow: 0 1px 0 rgba(255,245,210,.6) inset; font-weight: 700 }
+.gtitle { display: flex; align-items: baseline; justify-content: space-between; margin: 22px 0 14px }
+.gtitle h2 { font-family: var(--serif); font-weight: 600; font-size: 2.2rem; margin: 0; line-height: 1 }
+.gtitle span { color: var(--tx3); font-size: .95rem }
+.roster { list-style: none; margin: 0 0 28px; padding: 0; display: grid; gap: 22px }
+.rcard { position: relative; border-radius: 22px; overflow: hidden; background: #0b0b0c; isolation: isolate; box-shadow: 0 0 0 1px rgba(212,174,87,.14), 0 24px 50px -24px rgba(0,0,0,.9) }
+.rcard::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background-image: var(--grain); opacity: .09; mix-blend-mode: overlay }
+.rphoto { display: block; aspect-ratio: 4/5; max-height: 68vh; width: 100% }
+.rphoto img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; filter: saturate(.9) contrast(1.04) }
+.rcard::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(130% 70% at 50% 0%, transparent 50%, rgba(0,0,0,.35)), linear-gradient(180deg, transparent 48%, rgba(0,0,0,.72) 72%, rgba(0,0,0,.96)) }
+.rinfo { position: absolute; z-index: 3; left: 20px; right: 104px; bottom: 20px }
+.rinfo h3 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 2.2rem; line-height: 1.02; text-shadow: 0 2px 18px rgba(0,0,0,.7) }
+.rsong { margin: 10px 0 0; display: flex; flex-direction: column }
+.rsong small { font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 700 }
+.rsong small { background: var(--gold-metal); -webkit-background-clip: text; background-clip: text; color: transparent }
+.rsong b { font-size: 1.22rem; font-weight: 600; margin-top: 2px }
+.rplay { position: absolute; z-index: 3; right: 18px; bottom: 20px; width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; color: #1d1405; background: var(--brushed), var(--gold-metal); box-shadow: 0 1px 0 rgba(255,245,210,.7) inset, 0 -2px 0 rgba(60,40,5,.45) inset, 0 12px 28px rgba(0,0,0,.6), 0 0 0 6px rgba(0,0,0,.35); transition: transform .15s }
+.rplay:active { transform: scale(.93) }
+.rplay svg { width: 32px; height: 32px }
+.rplay .pa, .rplay .eq { display: none }
+.rcard.now .rplay .pi { display: none }
+.is-playing .rcard.now .rplay .pa { display: block }
+body:not(.is-playing) .rcard.now .rplay .pi { display: block }
+.rcard.now { box-shadow: 0 0 0 2px var(--g3), 0 24px 60px -20px rgba(212,174,87,.35) }
+.rcard.now .rsong b { color: var(--g4) }
+.catalog > .btn.ghost { margin-bottom: 8px }
+@media (min-width: 600px) { .rphoto { max-height: 600px } }
