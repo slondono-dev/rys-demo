@@ -1,6 +1,7 @@
 import './style.css'
 import { MUNIS, G, P, D2P, OV, ODEPT, SPECIAL, TYPES } from './data.js'
 import { ARTISTS, AU, CV } from './catalog.js'
+import HOT from './hot.json'
 
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id)
@@ -429,9 +430,15 @@ function load(x) {
     navigator.mediaSession.metadata = new MediaMetadata({ title: x.t, artist: x.a.n, album: 'RYS Eventos', artwork: [{ src: cover(x.c, 600), sizes: '600x600', type: 'image/jpeg' }] })
   }
 }
-const vidFor = x => { const vs = VIDS.filter(v => v.a === x.a), t = fold(x.t); return vs.find(v => fold(v.t).includes(t) || t.includes(fold(v.t))) || vs[0] }
+// El video de la canción y desde qué segundo verlo (la parte más repetida; ver scripts/hot.mjs)
+function vidFor(x) {
+  const own = HOT[x.key] || x.a.songs.map((y, i) => fold(y.t) === fold(x.t) && HOT[`${x.a.s}:${i}`]).find(Boolean)
+  if (own) return { id: own[0], s: own[1] }
+  const vs = VIDS.filter(v => v.a === x.a), t = fold(x.t), v = vs.find(v => fold(v.t).includes(t) || t.includes(fold(v.t))) || vs[0]
+  return v && { id: v.id, s: 0 }
+}
 let npMode = 'song'
-function showVid(v) { const f = $('npVf'); const src = `https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0&playsinline=1&modestbranding=1`; if (f.src !== src) f.src = src }
+function showVid(v) { const f = $('npVf'); const src = `https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0&playsinline=1&modestbranding=1&start=${v.s || 0}`; if (f.src !== src) f.src = src }
 function setMode(m) {
   npMode = m; $('np').classList.toggle('vid', m === 'vid')
   $('mSong').setAttribute('aria-pressed', m === 'song'); $('mVid').setAttribute('aria-pressed', m === 'vid')
