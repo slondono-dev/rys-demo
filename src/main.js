@@ -166,8 +166,9 @@ function vFeed() {
     if (!hits.length) return `<div class="nores glass"><h2>Sin resultados</h2><p>No encontramos "${esc(st.q)}". Pruebe con otro nombre o toque un género.</p></div>`
     return `<div class="ghead"><h2>Resultados</h2><span class="gcount">${hits.length} ${hits.length === 1 ? 'artista' : 'artistas'}</span></div><ul class="agrid2">${hits.map(a => acard(a, 'todos')).join('')}</ul>`
   }
-  const l = inGenre(g), gi = gInfo(g)
-  return `<div class="ghead"><div><h2>${gi.n}</h2><p class="gdesc">${esc(gi.d)} · ${l.length} ${l.length === 1 ? 'artista' : 'artistas'}</p></div>
+  // el desplegable ya dice el género: el título queda solo para lectores de pantalla
+  const l = inGenre(g)
+  return `<div class="ghead"><h2 class="vh">${gInfo(g).n}</h2>
       <button class="btn ghost slim fit" data-playgenre="${g}">${I.play}Escuchar todo</button></div>
     <ul class="agrid2">${l.map(a => acard(a, g)).join('')}</ul>`
 }
