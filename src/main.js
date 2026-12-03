@@ -89,20 +89,20 @@ function preselect(w) { const o = byWeight(w), s = o.filter(g => w[g] >= 60).sli
 const picked = () => st.arts.map(s => BY[s]).filter(Boolean)
 const hasArt = s => st.arts.includes(s)
 const listSongs = () => picked().flatMap(a => a.songs.map((_, i) => SONGS[`${a.s}:${i}`]))
-// Marca "Lo quiero" en su sitio: redibujar la vista entera (más de 100 tarjetas con foto en el paso 4) traba el celular
+// Marca el + en su sitio: redibujar la vista entera (más de 100 tarjetas con foto en el paso 4) traba el celular
 // y cierra lo que estaba abierto. En "Mis eventos" sí se redibuja porque el artista sale de la lista.
 function syncWant(s) {
   if (document.body.dataset.page === 'lista') return render(true)
   const t = document.createElement('div')
   document.querySelectorAll(`[data-want="${s}"]`).forEach(b => {
     t.innerHTML = wantBtn(BY[s]); const n = t.firstElementChild
-    b.classList.toggle('on', hasArt(s)); b.setAttribute('aria-pressed', hasArt(s)); b.setAttribute('aria-label', n.getAttribute('aria-label')); b.innerHTML = n.innerHTML
+    b.classList.toggle('on', hasArt(s)); b.setAttribute('aria-pressed', hasArt(s)); b.setAttribute('aria-label', n.title); b.title = n.title; b.innerHTML = n.innerHTML
     const li = b.closest('.aitem'); if (li) li.classList.toggle('on', hasArt(s))
   })
   document.querySelectorAll('.gsec').forEach(d => { if (inGenre(d.dataset.gs).some(a => a.s === s)) d.querySelector(':scope > summary > h2').outerHTML = gHead(d.dataset.gs) })
   const f = $('fin'); if (f) f.innerHTML = finBtn()
 }
-// sin alertas al agregar o quitar: el botón mismo cambia a "En mi lista"
+// sin alertas al agregar o quitar: el botón mismo cambia de + a ✓
 function toggleArt(s) {
   st.arts = hasArt(s) ? st.arts.filter(x => x !== s) : [...st.arts, s]
   save(); updateCount(); syncAdd()
@@ -128,7 +128,8 @@ function songRow(x, n, q = x.a.s) {
   </li>`
 }
 const faces = (list, n = 4) => `<span class="faces">${list.slice(0, n).map(a => `<img src="${photo(a.s, 1)}" alt="" loading="lazy">`).join('')}</span>`
-const wantBtn = (a, cls = '') => { const on = hasArt(a.s); return `<button class="want ${on ? 'on' : ''} ${cls}" data-want="${a.s}" aria-pressed="${on}" aria-label="${on ? 'Quitar a ' + esc(a.n) + ' de mi lista' : 'Agregar a ' + esc(a.n) + ' a mi lista'}">${on ? I.check + '<span>En mi lista</span>' : I.plus + '<span>Lo quiero</span>'}</button>` }
+// agregar a mi lista: solo el ícono (+ o ✓); el texto va en el tooltip y para lectores de pantalla
+const wantBtn = (a, cls = '') => { const on = hasArt(a.s), t = on ? `Quitar a ${esc(a.n)} de mi lista` : `Agregar a ${esc(a.n)} a mi lista`; return `<button class="want ${on ? 'on' : ''} ${cls}" data-want="${a.s}" aria-pressed="${on}" aria-label="${t}" title="${t}">${on ? I.check : I.plus}</button>` }
 
 /* ---------- views ---------- */
 const VIDS = ARTISTS.flatMap(a => a.v.map(([id, t], i) => ({ id, t, a, i })))
@@ -212,7 +213,7 @@ function vTable() {
     <th class="c-play"><span class="vh">Escuchar</span></th>
     <th aria-sort="${srt('n')}"><button class="tsort" data-sort="n">Artista</button></th>
     <th aria-sort="${srt('g')}"><button class="tsort" data-sort="g">Género</button></th>
-    <th>Canción más conocida</th><th class="c-want"><span class="vh">Lo quiero</span></th>
+    <th>Canción más conocida</th><th class="c-want"><span class="vh">Agregar a mi lista</span></th>
   </tr></thead><tbody id="tbody">${trows(l)}</tbody></table>`
 }
 function tblUpd() { const l = tblList(); $('tbody').innerHTML = trows(l); $('tcount').textContent = tcount(l.length) }
@@ -258,7 +259,7 @@ document.addEventListener('keydown', e => {
 DESK.addEventListener('change', () => { if (st.view === 'tabla' && !location.hash.startsWith('#/artista')) render(true) })
 
 const STEPS = ['Lugar', 'Evento', 'Géneros', 'Artistas']
-// géneros que la persona plegó en el paso 4 (se conservan al marcar "Lo quiero", que vuelve a dibujar la vista)
+// géneros que la persona plegó en el paso 4 (se conservan al marcar el +, que vuelve a dibujar la vista)
 const gClosed = new Set()
 document.addEventListener('toggle', e => { const g = e.target.dataset && e.target.dataset.gs; if (g) e.target.open ? gClosed.delete(g) : gClosed.add(g) }, true)
 function stepper() {
@@ -299,7 +300,7 @@ function vEvent() {
     </li>`).join('')}</ul></details>` }).join('')}
     <div class="sticky" id="fin">${finBtn()}</div>`
 }
-// título de cada género del paso 4 (con cuántos van en la lista) y botón de abajo: se redibujan solos al marcar "Lo quiero"
+// título de cada género del paso 4 (con cuántos van en la lista) y botón de abajo: se redibujan solos al marcar el +
 function gHead(g) {
   const on = inGenre(g).filter(a => hasArt(a.s)).length
   return `<h2 class="sub">${G[g].n}${on ? `<small><b>${on} en su lista</b></small>` : ''}</h2>`
@@ -399,7 +400,7 @@ const revCard = (e, i) => `<li class="rev">
 const listOpen = new Set()
 function vList() {
   const l = picked()
-  const mine = !l.length ? `<div class="empty glass"><svg class="note" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><p>Aquí quedan los artistas que quiera cotizar. Márquelos con <b>Lo quiero</b>.</p>
+  const mine = !l.length ? `<div class="empty glass"><svg class="note" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><p>Aquí quedan los artistas que quiera cotizar.</p>
     <a class="btn primary" href="#/evento">Armar mi evento</a><a class="btn ghost" href="#/">Ver los artistas</a></div>`
     : `<button class="btn primary slim" data-playall="1">${I.play}Escuchar todo</button>
   <ul class="plist">${l.map(a => { const open = listOpen.has(a.s); return `<li class="pcard glass ${open ? 'open' : ''}">
@@ -714,11 +715,8 @@ $('lyr').addEventListener('touchcancel', lyrEnd)
 function syncAdd() {
   if (!player.cur) return
   const a = player.cur.a, on = hasArt(a.s), b = $('npAdd'), mb = $('miniAdd')
-  mb.innerHTML = on ? `${I.check}En mi lista` : `${I.plus}Lo quiero`; mb.classList.toggle('on', on); mb.setAttribute('aria-pressed', on)
-  mb.setAttribute('aria-label', on ? `Quitar a ${a.n} de mi lista` : `Agregar a ${a.n} a mi lista`)
-  b.innerHTML = on ? `${I.check}<span>En mi lista</span>` : `${I.plus}<span>Agregar a mi lista</span>`
-  b.classList.toggle('on', on); b.setAttribute('aria-pressed', on)
-  b.setAttribute('aria-label', on ? `Quitar a ${a.n} de mi lista` : `Agregar a ${a.n} a mi lista`)
+  const t = on ? `Quitar a ${a.n} de mi lista` : `Agregar a ${a.n} a mi lista`
+  ;[mb, b].forEach(x => { x.innerHTML = on ? I.check : I.plus; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); x.setAttribute('aria-label', t); x.title = t })
 }
 function play(queue, idx, src) { player.queue = queue; player.idx = idx; player.src = src; player.done = false; load(queue[idx]) }
 function step(d) { if (!player.queue.length) return; player.idx = (player.idx + d + player.queue.length) % player.queue.length; load(player.queue[player.idx]) }

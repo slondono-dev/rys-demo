@@ -1201,3 +1201,10 @@ body { font-weight: 500 }
 .amb::before { inset: -200px; background-size: 100% 100%; filter: blur(110px) saturate(1.5) brightness(.62) }
 /* tabla: el encabezado ya no trae filtros (los de arriba sirven para las dos vistas) */
 .tbl thead th > button.tsort { margin-bottom: 0 }
+/* agregar a mi lista: solo el ícono (+ o ✓) en un círculo, en tarjetas, tabla, ficha y reproductor */
+.want, .aitem .want.sm, .aitem2 .want.sm, .tbl .want.sm { width: 46px; height: 46px; min-height: 46px; padding: 0; gap: 0; border-radius: 50% }
+.want svg { width: 22px; height: 22px; stroke-width: 2.4 }
+.acts .want.btn { width: 60px; height: 60px; min-height: 60px; padding: 0; flex: none }
+.wsp { width: calc(46px + 8px) }
+.np-add { width: 56px; height: 56px; min-height: 56px; padding: 0; justify-content: center; border-radius: 50% }
+#miniAdd { width: 40px; padding: 0; justify-content: center; border-radius: 50% }
