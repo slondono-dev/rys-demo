@@ -1034,7 +1034,7 @@ body.has-mini .toast { bottom: calc(var(--tab) + var(--safe-b) + 160px) }
 .lyr-h span { color: var(--tx3); font-size: .92rem }
 .lyr-x { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 50%; color: var(--g3) }
 .lyr-x svg { width: 26px; height: 26px }
-.lyr-b { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 30vh 22px 40vh; text-align: center }
+.lyr-b { position: relative; flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 30vh 22px 40vh; text-align: center }
 .lyr-l { display: block; width: 100%; padding: 8px 0; font: inherit; font-size: 1.35rem; font-weight: 700; line-height: 1.35; color: var(--tx3); background: none; border: 0; transition: color .25s }
 .lyr-l.past { color: rgba(255,255,255,.28) }
 .lyr-l.on { color: var(--g3) }
@@ -1051,3 +1051,96 @@ body.has-mini .toast { bottom: calc(var(--tab) + var(--safe-b) + 160px) }
 .gbar { background: rgba(0,0,0,.95); -webkit-backdrop-filter: none; backdrop-filter: none }
 .sticky::before { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(0,0,0,.92) }
 .toolbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(0,0,0,.95) }
+
+/* ---------- PC: barra de reproducción completa, atajos, vista tabla y panel acoplado (el celular no cambia) ---------- */
+.pc, .keys, .vtog { display: none }
+@media (min-width: 960px) {
+  .pc { display: inline-flex }
+  .mini-b { width: 44px; height: 44px; align-items: center; justify-content: center; flex: none; border-radius: 50%; color: var(--tx) }
+  .mini-b svg { width: 24px; height: 24px }
+  #miniPrev { order: -3 } .mini .mini-pp { order: -2; margin: 0 6px } #miniNext { order: -1; margin-right: 18px }
+  .mini-time { order: 1; flex: none; margin: 0 18px; color: var(--tx3); font-size: .9rem; font-variant-numeric: tabular-nums }
+  .mini-act { order: 2; flex: none; align-items: center; gap: 6px; min-height: 40px; margin-left: 8px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line2); background: rgba(255,255,255,.04); color: var(--tx); font-weight: 700; font-size: .92rem }
+  .mini-act svg { width: 18px; height: 18px }
+  .mini-act.on { color: #1d1405; border-color: transparent; background: var(--brushed), var(--gold-metal) }
+  .mini-act:disabled { opacity: .35; cursor: default }
+  .mini .mini-x { order: 3; margin-left: 10px }
+  .mini .mini-bar { left: 0; right: 0; height: 6px; cursor: pointer; background: rgba(255,255,255,.1) }
+  .mini .mini-bar i { background: var(--g3) }
+  @media (hover: hover) { .mini-act:not(:disabled):not(.on):hover, .mini-b:hover { background-color: rgba(255,255,255,.1) } }
+
+  .keys { display: block; margin-top: 12px; color: var(--tx3); font-size: .85rem }
+  .keys summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; font-weight: 600 }
+  .keys dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; margin: 6px 0 0 }
+  .keys dt { min-width: 26px; padding: 1px 6px; border: 1px solid var(--line2); border-radius: 6px; color: var(--tx2); font-weight: 700; text-align: center }
+  .keys dd { margin: 0; align-self: center }
+
+  /* catálogo: tarjetas o tabla */
+  .vtog { display: inline-grid; grid-template-columns: 1fr 1fr; margin: 18px 0 0; padding: 4px; border-radius: 999px; border: 1px solid var(--line2); background: rgba(255,255,255,.05) }
+  .vtog button { min-height: 38px; padding: 0 20px; border-radius: 999px; color: var(--tx2); font-weight: 700 }
+  .vtog button[aria-pressed="true"] { color: #1d1405; background: var(--brushed), var(--gold-metal) }
+  .tbl-mode .top-search, .tbl-mode .gbar2 { display: none }
+  .tbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 22px 0 12px; color: var(--tx3); font-weight: 600 }
+  .tbar .btn.fit { width: auto; flex: none; margin: 0; padding: 0 22px }
+  #tcount { white-space: nowrap }
+  .tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .98rem }
+  .tbl thead th { position: sticky; top: calc(54px + env(safe-area-inset-top, 0px)); z-index: 5; padding: 10px 12px; text-align: left; vertical-align: bottom; background: #0b0a08; border-bottom: 1px solid var(--line2); color: var(--tx2); font-weight: 700 }
+  .tbl thead th > button.tsort { display: block; margin-bottom: 8px; padding: 0; color: var(--tx2); font-weight: 700 }
+  .tbl thead th[aria-sort="ascending"] > button.tsort { color: var(--g3) }
+  .tbl thead th[aria-sort="ascending"] > button.tsort::after { content: " ↓" }
+  .tbl thead input, .tbl thead select { width: 100%; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line2); background: rgba(255,255,255,.06); color: var(--tx); font: inherit; color-scheme: dark }
+  .tbl td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: middle }
+  .tbl tbody tr:hover { background: rgba(255,255,255,.035) }
+  .tbl tr.now { background: rgba(236,218,142,.07) }
+  .tbl .c-play { width: 56px; padding-right: 0 } .tbl .c-want { width: 170px; text-align: right }
+  .tbl .c-gen { color: var(--tx2); width: 210px } .tbl .c-song { color: var(--tx2) }
+  .tplay { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line2); color: var(--tx) }
+  .tplay svg { width: 18px; height: 18px } .tplay .pa { display: none }
+  body.is-playing .tbl tr.now .tplay .pi { display: none } body.is-playing .tbl tr.now .tplay .pa { display: block }
+  .tbl tr.now .tplay { color: #1d1405; border-color: transparent; background: var(--gold-metal) }
+  .tart { display: flex; align-items: center; gap: 12px; color: var(--tx) }
+  .tart img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none; background: var(--s3) }
+  .tart:hover b { color: var(--g3) }
+  .ttag { margin-left: 8px; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(236,218,142,.4); color: var(--g3); font-size: .75rem; font-style: normal; font-weight: 700 }
+  .tbl .want.sm { width: auto; min-height: 40px; padding: 0 14px }
+  .tnone { padding: 28px 12px !important; color: var(--tx3); text-align: center }
+
+  /* Mi lista: copiar e imprimir junto a WhatsApp */
+  .endnote .btn.pc { display: inline-flex }
+}
+@media (min-width: 1200px) {
+  :root { --dock: 400px }
+  /* reproductor y letra acoplados a la derecha: la página sigue a la vista y se puede seguir navegando */
+  body.dock .shell { margin-right: var(--dock) }
+  .np, .lyr { top: 0; bottom: 76px; left: auto; right: 0; width: var(--dock); border-radius: 0; border: 0; border-left: 1px solid rgba(236,218,142,.3); box-shadow: -18px 0 40px rgba(0,0,0,.55); transform: translate3d(100%, 0, 0); transition: transform .32s cubic-bezier(.32,.72,0,1) }
+  .np.open, .lyr.open { transform: none }
+  .np-scrim { display: none !important }
+  .np .grab, .lyr .grab { display: none }
+  .np-in { min-height: 100%; padding: 16px 24px 24px }
+  .np-photo { width: min(100%, 300px) }
+  .lyr-x svg { transform: rotate(-90deg) }
+  .lyr-b { padding: 20vh 22px 30vh }
+  /* Mi evento: dos columnas de artistas */
+  .view.evento { max-width: 1240px }
+  .view.evento .alist { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start }
+  .view.lista { max-width: 1240px }
+  .plist { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+}
+
+/* imprimir la lista (o guardarla en PDF) para la cotización */
+@media print {
+  body::after, .tabs, .top, .mini, .np, .np-scrim, .lyr, .toast, .vmodal, .endnote, .rm, .ptog, [data-playall] { display: none !important }
+  html, body { background: #fff !important }
+  * { color: #000 !important; box-shadow: none !important; text-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important }
+  .shell { margin: 0 !important; padding: 0 !important }
+  .view { padding: 0 !important; max-width: none !important; animation: none !important }
+  .plist { display: block !important }
+  .pcard { break-inside: avoid; margin: 0 0 8px; background: none !important; border: 1px solid #bbb !important }
+  .pbody { display: none !important }
+}
+@media (min-width: 960px) {
+  .tbl .want.sm, .tart b, .tbl .c-gen { white-space: nowrap }
+  .tbl .c-gen { width: auto } .tbl .c-want { width: 1% }
+  body.dock .tbl td, body.dock .tbl th { padding-left: 8px; padding-right: 8px }
+  body.dock .tbl .ttag { display: none }
+}

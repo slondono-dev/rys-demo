@@ -33,6 +33,8 @@ const I = {
 /* ---------- data ---------- */
 const BY = {}
 const SONGS = {}
+// PC: desde 960 px hay barra lateral y tabla; desde 1200 px el reproductor y la letra se acoplan a la derecha sin tapar la página
+const DESK = matchMedia('(min-width: 960px)'), PC = matchMedia('(min-width: 1200px)')
 ARTISTS.forEach(a => {
   BY[a.s] = a; a.f = fold(a.n)
   a.songs.forEach((x, i) => { SONGS[`${a.s}:${i}`] = { ...x, key: `${a.s}:${i}`, a } })
@@ -53,11 +55,11 @@ const ev0 = Array.isArray(evs) ? evs.find(e => e.id === store.get('cur', null)) 
 const keep = (k, d) => ev0 ? (ev0[k] ?? d) : store.get(k, d)
 const st = {
   place: keep('place', null), type: keep('type', null), sel: keep('sel', null),
-  arts: keep('arts', []), step: 0, big: store.get('big', false), genre: store.get('genre', null), q: ''
+  arts: keep('arts', []), step: 0, big: store.get('big', false), genre: store.get('genre', null), q: '', view: store.get('view', 'cards'), sort: 'n'
 }
 if (st.type && !TYPES[st.type]) { st.type = null; st.sel = null }
 st.arts = st.arts.filter(s => BY[s])
-const save = () => { ['place', 'type', 'sel', 'arts', 'big', 'genre'].forEach(k => store.set(k, st[k])); store.set('events', null) }
+const save = () => { ['place', 'type', 'sel', 'arts', 'big', 'genre', 'view'].forEach(k => store.set(k, st[k])); store.set('events', null) }
 
 // los perfiles regionales usan géneros amplios; los llevamos a los géneros que maneja RYS
 // trova e imitadores no salen en los perfiles: quedan como opción, sin marcarse solos
@@ -168,13 +170,49 @@ function vFeed() {
 }
 function vCatalog(g) {
   g = gInfo(g) ? g : (gInfo(st.genre) ? st.genre : GENRES[0]); st.genre = g; save()
-  return `<section class="catalog home2">
+  const tbl = st.view === 'tabla' && DESK.matches
+  return `<section class="catalog home2 ${tbl ? 'tbl-mode' : ''}">
     <header class="hhead"><p class="eyebrow gold-text">Artistas en eventos RYS</p><h1 class="h xl">¿A quién tenemos?</h1></header>
     <div class="search glass top-search">${I.search}<input id="aq" type="search" autocomplete="off" enterkeyhint="search" placeholder="Buscar artista o canción" aria-label="Buscar artista o canción" value="${esc(st.q)}">${clearBtn}</div>
     <nav class="gbar2" aria-label="Géneros"><div class="gchips">${CHIPS.map(k => { const on = k === g && !st.q; return `<a href="#/g/${k}" class="gchip ${on ? 'on' : ''}" ${on ? 'aria-current="true"' : ''}>${gInfo(k).n}</a>` }).join('')}</div></nav>
-    <div id="roster">${vFeed()}</div>
+    <div class="vtog" role="group" aria-label="Ver como"><button data-view="cards" aria-pressed="${!tbl}">Tarjetas</button><button data-view="tabla" aria-pressed="${tbl}">Tabla</button></div>
+    <div id="roster">${tbl ? vTable() : vFeed()}</div>
   </section>`
 }
+// Tabla para operar desde el PC: filtro de texto y de género en el encabezado, orden por artista o género
+function tblList() {
+  const q = fold(st.q.trim()), g = st.genre
+  const l = q ? ARTISTS.filter(a => (g === 'todos' || a.g.includes(g)) && (a.f.includes(q) || a.songs.some(x => fold(x.t).includes(q)))) : inGenre(g)
+  return [...l].sort(st.sort === 'g' ? (a, b) => G[a.g[0]].n.localeCompare(G[b.g[0]].n, 'es') || a.n.localeCompare(b.n, 'es') : (a, b) => a.n.localeCompare(b.n, 'es'))
+}
+const tcount = n => `${n} ${n === 1 ? 'artista' : 'artistas'}`
+function trows(l) {
+  if (!l.length) return `<tr><td colspan="5" class="tnone">No encontramos "${esc(st.q)}" en este género.</td></tr>`
+  return l.map(a => { const x = SONGS[`${a.s}:0`]; return `<tr class="${isNow(x.key) ? 'now' : ''}" data-row="${x.key}">
+    <td class="c-play"><button class="tplay" data-play="${x.key}" data-q="tabla" aria-label="${x.p ? 'Escuchar' : 'Ver'} ${esc(x.t)} de ${esc(a.n)}"><span class="pi">${I.play}</span><span class="pa">${I.pause}</span></button></td>
+    <td><a class="tart" href="#/artista/${a.s}"><img src="${photo(a.s, 1)}" alt="" loading="lazy"><b>${esc(a.n)}</b></a></td>
+    <td class="c-gen">${a.g.map(k => G[k].n).join(', ')}</td>
+    <td class="c-song">${esc(x.t)}${SYNC[x.key] ? '<em class="ttag" title="La letra sigue la canción">Letra</em>' : ''}</td>
+    <td class="c-want">${wantBtn(a, 'sm')}</td></tr>` }).join('')
+}
+function vTable() {
+  const l = tblList(), srt = k => st.sort === k ? 'ascending' : 'none'
+  return `<div class="tbar"><span id="tcount">${tcount(l.length)}</span><button class="btn ghost slim fit" data-playtbl="1">${I.play}Escuchar todo</button></div>
+  <table class="tbl"><thead><tr>
+    <th class="c-play"><span class="vh">Escuchar</span></th>
+    <th aria-sort="${srt('n')}"><button class="tsort" data-sort="n">Artista</button><input id="tq" type="search" autocomplete="off" placeholder="Filtrar artista o canción" aria-label="Filtrar artista o canción" value="${esc(st.q)}"></th>
+    <th aria-sort="${srt('g')}"><button class="tsort" data-sort="g">Género</button><select id="tg" aria-label="Filtrar por género">${CHIPS.map(k => `<option value="${k}" ${k === st.genre ? 'selected' : ''}>${gInfo(k).n}</option>`).join('')}</select></th>
+    <th>Canción más conocida</th><th class="c-want"><span class="vh">Lo quiero</span></th>
+  </tr></thead><tbody id="tbody">${trows(l)}</tbody></table>`
+}
+function tblUpd() { const l = tblList(); $('tbody').innerHTML = trows(l); $('tcount').textContent = tcount(l.length) }
+// los filtros de la tabla se escuchan aquí (delegados) para que sobrevivan a cada redibujo
+document.addEventListener('input', e => { if (e.target.id === 'tq') { st.q = e.target.value; tblUpd() } })
+document.addEventListener('change', e => {
+  if (e.target.id !== 'tg') return
+  st.genre = e.target.value; save(); history.replaceState(null, '', '#/g/' + st.genre); route = 'g/' + st.genre; tblUpd()
+})
+DESK.addEventListener('change', () => { if (st.view === 'tabla' && !location.hash.startsWith('#/artista')) render(true) })
 
 const STEPS = ['Lugar', 'Evento', 'Géneros', 'Artistas']
 // géneros que la persona plegó en el paso 4 (se conservan al marcar "Lo quiero", que vuelve a dibujar la vista)
@@ -295,10 +333,8 @@ function closeVideo() {
 }
 const RYS_WA = '573117410242' // WhatsApp público de Grupo RYS (Facebook)
 const evTxt = () => `${st.type ? TYPES[st.type][0].toLowerCase() : 'un evento'}${st.place ? ' en ' + st.place.m + ' (' + st.place.d + ')' : ''}`
-function waLink() {
-  const txt = `Hola RYS, quiero cotizar artistas para ${evTxt()}.\n\nMe gustaría:\n${picked().map(a => `• ${a.n} (${G[a.g[0]].n})`).join('\n')}`
-  return `https://wa.me/${RYS_WA}?text=${encodeURIComponent(txt)}`
-}
+const listTxt = () => `Hola RYS, quiero cotizar artistas para ${evTxt()}.\n\nMe gustaría:\n${picked().map(a => `• ${a.n} (${G[a.g[0]].n})`).join('\n')}`
+const waLink = () => `https://wa.me/${RYS_WA}?text=${encodeURIComponent(listTxt())}`
 const waArtist = a => `https://wa.me/${RYS_WA}?text=${encodeURIComponent(`Hola RYS, quiero cotizar a ${a.n} para ${evTxt()}.`)}`
 // Mi lista: cada artista arranca plegado; la flecha muestra sus canciones y el nombre lleva a su página
 const listOpen = new Set()
@@ -318,6 +354,8 @@ function vList() {
   <div class="endnote">
     <a class="btn wa" href="${waLink()}" target="_blank" rel="noopener">${I.wa}Cotizar por WhatsApp</a>
     <button class="btn ghost" data-edit="1">Agregar más artistas</button>
+    <button class="btn ghost pc" data-copy="1">Copiar lista</button>
+    <button class="btn ghost pc" data-print="1">Imprimir o PDF</button>
   </div>`
 }
 
@@ -440,13 +478,13 @@ function load(x) {
   setTimeout(() => { const n = player.queue[player.idx + 1]; warm(n); if (n) new Image().src = photo(n.a.s) }, 600)
   pic($('miniCover'), photo(x.a.s, 1)); $('miniT').textContent = x.t; $('miniA').textContent = x.a.n
   pic($('npPhoto'), photo(x.a.s)); $('npCover').src = cover(x.c, 400)
-  $('npLyr').hidden = !x.p; if (!$('lyr').hidden) x.p ? fillLyr() : closeLyr()
+  $('npLyr').hidden = !x.p; if (x.p) lyrics(x); if (!$('lyr').hidden) x.p ? fillLyr() : closeLyr()
   $('npBg').style.backgroundImage = `url(${cover(x.c, 300)})`
   $('npT').textContent = x.t; $('npA').textContent = x.a.n; $('npA').href = `#/artista/${x.a.s}`
   $('npY').textContent = ''
   const qs = encodeURIComponent(`${x.a.n} ${x.t}`)
   $('lkY').href = `https://www.youtube.com/results?search_query=${qs}`; $('lkS').href = `https://open.spotify.com/search/${qs}`; $('lkD').href = `https://www.deezer.com/search/${qs}`
-  const v = vidFor(x); $('mVid').disabled = !v; $('mSong').disabled = !x.p
+  const v = vidFor(x); $('mVid').disabled = !v; $('mSong').disabled = !x.p; $('miniVid').disabled = !v; $('miniLyr').disabled = !x.p
   // el video de YouTube (lo más pesado de la app) solo se carga al tocar "Video"; mientras tanto se suelta el anterior y se ve su portada
   if (npMode !== 'vid') { if (vidKey) { vidKey = ''; $('npVf').src = 'about:blank'; $('npVid').classList.remove('ready') } if (v) $('npPoster').src = thumb(v.id) }
   if (!x.p && npMode !== 'vid') { if ($('np').hidden) openNP(); setMode('vid') }
@@ -505,7 +543,7 @@ window.addEventListener('message', e => {
 })
 function setMode(m) {
   if (m === npMode) return
-  npMode = m; $('np').classList.toggle('vid', m === 'vid'); if (m === 'vid') closeLyr()
+  npMode = m; $('np').classList.toggle('vid', m === 'vid'); $('miniVid').classList.toggle('on', m === 'vid'); if (m === 'vid') closeLyr()
   $('mSong').setAttribute('aria-pressed', m === 'song'); $('mVid').setAttribute('aria-pressed', m === 'vid')
   if (m === 'vid') { audio.pause(); const v = player.cur && vidFor(player.cur); if (v) { prepVid(v, true); vidPlaying = true; setPP(true) } }
   else { vidWant = false; vidPlaying = false; ytCmd('pauseVideo'); setPP(!audio.paused) }
@@ -516,10 +554,14 @@ $('mVid').onclick = () => setMode('vid')
 // LRCLIB: gratis, sin clave. Imitadores y tributos cantan las del original.
 // Solo se resalta la línea que suena si src/lyr.json trae el desfase validado contra el audio (scripts/lyrsync.py);
 // si no, se muestra la letra completa sin seguimiento: nunca una letra corrida.
-const LYR = {}
+const LYR = {} // promesa por canción: se pide al empezar a sonar, así al abrir ya está
+let lyrNow = null // la letra que está en pantalla
 const lrc = s => (s || '').split('\n').map(l => /^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/.exec(l.trim())).filter(Boolean).map(m => [+m[1] * 60 + +m[2], m[3]])
-async function lyrics(x) {
-  if (x.key in LYR) return LYR[x.key]
+function lyrics(x) {
+  if (!LYR[x.key]) LYR[x.key] = getLyrics(x).then(L => { if (L === null) delete LYR[x.key]; return L }) // sin red: se reintenta luego
+  return LYR[x.key]
+}
+async function getLyrics(x) {
   const v = SYNC[x.key]
   let L
   try {
@@ -537,29 +579,31 @@ async function lyrics(x) {
       if (!p) p = ((await (await fetch(`https://lrclib.net/api/search?${q}`)).json()).find(y => y.plainLyrics) || {}).plainLyrics
       L = { p: p || '' }
     }
-  } catch { return null } // sin red: no se guarda, se reintenta al volver a abrir
-  return (LYR[x.key] = L)
+  } catch { return null }
+  return L
 }
 let lyrCur = -1
 async function fillLyr() {
   const x = player.cur, b = $('lyrB'); if (!x) return
-  $('lyrT').textContent = x.t; $('lyrA').textContent = x.a.n; $('lyrN').textContent = ''; lyrCur = -1
+  $('lyrT').textContent = x.t; $('lyrA').textContent = x.a.n; $('lyrN').textContent = ''; lyrCur = -1; lyrNow = null
   $('lyr').classList.remove('sync'); b.scrollTop = 0
   b.innerHTML = '<p class="lyr-msg">Buscando la letra…</p>'
   const L = await lyrics(x)
   if (player.cur !== x) return // cambió de canción mientras buscaba
+  lyrNow = L
   if (L === null) b.innerHTML = '<p class="lyr-msg">No pudimos traer la letra. Revise su conexión.</p>'
   else if (L.s) {
     $('lyr').classList.add('sync')
     b.innerHTML = L.s.map(([, t]) => `<p class="lyr-l">${esc(t) || '♪'}</p>`).join('')
-    syncLyr()
+    syncLyr(true)
   } else if (L.p) {
     b.innerHTML = `<p class="lyr-plain">${esc(L.p)}</p>`
     $('lyrN').textContent = 'Este fragmento no trae seguimiento: aquí está la letra completa.'
   } else b.innerHTML = '<p class="lyr-msg">No encontramos la letra de esta canción.</p>'
 }
-function syncLyr() {
-  const L = player.cur && LYR[player.cur.key]
+// jump: al abrir, aparece de una vez en la línea que suena; después cada cambio de línea se desliza suave
+function syncLyr(jump) {
+  const L = lyrNow
   if ($('lyr').hidden || !L || !L.s) return
   let i = -1
   if (L.m) { for (const [t, k] of L.m) if (t <= audio.currentTime) i = k }
@@ -567,16 +611,17 @@ function syncLyr() {
   if (i === lyrCur) return
   lyrCur = i
   $('lyrB').querySelectorAll('.lyr-l').forEach((p, k) => { p.classList.toggle('on', k === i); p.classList.toggle('past', k < i) })
-  const el = $('lyrB').children[Math.max(0, i)]; if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  const b = $('lyrB'), el = b.children[Math.max(0, i)]
+  if (el) b.scrollTo({ top: el.offsetTop - (b.clientHeight - el.offsetHeight) / 2, behavior: jump ? 'instant' : 'smooth' })
 }
 function openLyr() {
   const s = $('lyr'); s.style.transition = s.style.transform = ''
-  s.hidden = false; requestAnimationFrame(() => s.classList.add('open')); fillLyr(); $('lyrX').focus({ preventScroll: true })
+  s.hidden = false; requestAnimationFrame(() => { s.classList.add('open'); dockSync() }); fillLyr(); $('lyrX').focus({ preventScroll: true }); $('miniLyr').classList.add('on')
 }
 function closeLyr() {
   const s = $('lyr'); if (s.hidden) return
   s.style.transition = s.style.transform = ''
-  s.classList.remove('open'); setTimeout(() => { if (!s.classList.contains('open')) s.hidden = true }, 340)
+  s.classList.remove('open'); setTimeout(() => { if (!s.classList.contains('open')) s.hidden = true }, 340); dockSync(); $('miniLyr').classList.remove('on')
   if (!$('np').hidden) $('npLyr').focus({ preventScroll: true })
 }
 $('npLyr').onclick = openLyr; $('lyrX').onclick = closeLyr
@@ -604,7 +649,9 @@ $('lyr').addEventListener('touchend', lyrEnd)
 $('lyr').addEventListener('touchcancel', lyrEnd)
 function syncAdd() {
   if (!player.cur) return
-  const a = player.cur.a, on = hasArt(a.s), b = $('npAdd')
+  const a = player.cur.a, on = hasArt(a.s), b = $('npAdd'), mb = $('miniAdd')
+  mb.innerHTML = on ? `${I.check}En mi lista` : `${I.plus}Lo quiero`; mb.classList.toggle('on', on); mb.setAttribute('aria-pressed', on)
+  mb.setAttribute('aria-label', on ? `Quitar a ${a.n} de mi lista` : `Agregar a ${a.n} a mi lista`)
   b.innerHTML = on ? `${I.check}<span>En mi lista</span>` : `${I.plus}<span>Agregar a mi lista</span>`
   b.classList.toggle('on', on); b.setAttribute('aria-pressed', on)
   b.setAttribute('aria-label', on ? `Quitar a ${a.n} de mi lista` : `Agregar a ${a.n} a mi lista`)
@@ -643,7 +690,7 @@ on('timeupdate', () => {
   syncLyr()
   const d = audio.duration || 30, p = Math.min(100, audio.currentTime / d * 100)
   $('miniProg').style.width = p + '%'; $('npProg').style.width = p + '%'
-  $('npCur').textContent = fmt(audio.currentTime); $('npDur').textContent = '−' + fmt(Math.max(0, d - audio.currentTime))
+  $('npCur').textContent = fmt(audio.currentTime); $('npDur').textContent = '−' + fmt(Math.max(0, d - audio.currentTime)); $('miniTime').textContent = `${fmt(audio.currentTime)} / ${fmt(d)}`
   const sk = $('seek'); sk.max = d; if (!seeking) sk.value = audio.currentTime; sk.setAttribute('aria-valuetext', `${fmt(audio.currentTime)} de ${fmt(d)}`)
   if ('mediaSession' in navigator && navigator.mediaSession.setPositionState && audio.duration) try { navigator.mediaSession.setPositionState({ duration: audio.duration, position: audio.currentTime, playbackRate: 1 }) } catch { }
 })
@@ -655,14 +702,16 @@ $('prev').onclick = () => player.cur?.p && audio.currentTime > 3 ? (audio.curren
 $('next').onclick = () => step(1)
 let opener = null, npT = 0
 const bg = () => [document.querySelector('.shell'), $('tabs'), $('mini')]
+const dockSync = () => document.body.classList.toggle('dock', PC.matches && ($('np').classList.contains('open') || $('lyr').classList.contains('open')))
 function openNP() {
-  const np = $('np'), sc = $('npScrim')
+  const np = $('np'), sc = $('npScrim'), dock = PC.matches
   opener = document.activeElement; clearTimeout(npT)
-  np.hidden = false; sc.hidden = false; np.scrollTop = 0; bg().forEach(e => e.inert = true)
+  np.hidden = false; np.scrollTop = 0; np.setAttribute('aria-modal', !dock)
+  if (!dock) { sc.hidden = false; bg().forEach(e => e.inert = true) }
   np.style.transition = np.style.transform = sc.style.transition = sc.style.opacity = ''
   void np.offsetHeight // el navegador registra el punto de partida (abajo) y así anima la subida completa
-  np.classList.add('open'); sc.classList.add('on'); document.body.classList.add('np-open')
-  $('pp').focus({ preventScroll: true })
+  np.classList.add('open'); dockSync()
+  if (!dock) { sc.classList.add('on'); document.body.classList.add('np-open'); $('pp').focus({ preventScroll: true }) }
 }
 function closeNP() {
   closeLyr()
@@ -670,7 +719,7 @@ function closeNP() {
   if (npMode === 'vid') setMode('song')
   np.style.transition = np.style.transform = sc.style.transition = sc.style.opacity = ''
   np.classList.remove('open'); sc.classList.remove('on'); document.body.classList.remove('np-open'); bg().forEach(e => e.inert = false)
-  clearTimeout(npT); npT = setTimeout(() => { if (!np.classList.contains('open')) { np.hidden = true; sc.hidden = true } }, 520)
+  clearTimeout(npT); npT = setTimeout(() => { if (!np.classList.contains('open')) { np.hidden = true; sc.hidden = true } }, 520); dockSync()
   if (opener && document.contains(opener)) opener.focus({ preventScroll: true }); else $('miniOpen').focus({ preventScroll: true })
 }
 let seeking = false
@@ -719,9 +768,9 @@ function swipeSong(d) {
     f.style.transition = 'transform .4s cubic-bezier(.2,.8,.2,1), opacity .3s'; f.style.transform = f.style.opacity = ''
   }, 190)
 }
-$('miniOpen').onclick = openNP; $('npClose').onclick = closeNP; $('npScrim').onclick = closeNP
+$('miniOpen').onclick = () => PC.matches && $('np').classList.contains('open') ? closeNP() : openNP(); $('npClose').onclick = closeNP; $('npScrim').onclick = closeNP
 $('npAdd').onclick = () => { if (!player.cur) return; toggleArt(player.cur.a.s); syncWant(player.cur.a.s) }
-$('miniX').onclick = () => { audio.pause(); $('mini').hidden = true; document.body.classList.remove('has-mini') }
+$('miniX').onclick = () => { audio.pause(); closeLyr(); if ($('np').classList.contains('open')) closeNP(); $('mini').hidden = true; document.body.classList.remove('has-mini') }
 $('npA').onclick = () => closeNP()
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('vm').hidden) return closeVideo(); if (e.key === 'Escape' && !$('lyr').hidden) return closeLyr(); if (e.key === 'Escape' && !$('np').hidden) closeNP() })
 $('vmX').onclick = closeVideo; $('vm').addEventListener('click', e => { if (e.target.id === 'vm') closeVideo() }); $('vmA').onclick = () => closeVideo()
@@ -730,6 +779,36 @@ if ('mediaSession' in navigator) {
   navigator.mediaSession.setActionHandler('nexttrack', () => step(1))
   try { navigator.mediaSession.setActionHandler('play', () => audio.play()); navigator.mediaSession.setActionHandler('pause', () => audio.pause()); navigator.mediaSession.setActionHandler('seekto', e => { audio.currentTime = e.seekTime }) } catch { }
 }
+
+/* ---------- PC: barra completa y atajos de teclado ---------- */
+const toggleLyr = () => { if (player.cur && player.cur.p) $('lyr').hidden ? openLyr() : closeLyr() }
+function toggleVid() {
+  if (!player.cur || !vidFor(player.cur)) return
+  if (npMode === 'vid' && $('np').classList.contains('open')) return setMode('song')
+  if (!$('np').classList.contains('open')) openNP()
+  setMode('vid')
+}
+$('miniPrev').onclick = () => $('prev').onclick(); $('miniNext').onclick = () => step(1)
+$('miniLyr').onclick = toggleLyr; $('miniVid').onclick = toggleVid; $('miniAdd').onclick = () => $('npAdd').onclick()
+// la línea de progreso de la barra sirve para adelantar o regresar
+document.querySelector('.mini-bar').addEventListener('click', e => {
+  if (!player.cur || !player.cur.p || !audio.duration) return
+  const r = e.currentTarget.getBoundingClientRect(); audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * audio.duration
+})
+PC.addEventListener('change', () => { closeLyr(); if ($('np').classList.contains('open')) closeNP() })
+function focusSearch() { const i = $('tq') || $('aq'); if (i && i.offsetParent) { i.focus(); i.select() } }
+document.addEventListener('keydown', e => {
+  const tg = e.target instanceof Element ? e.target : document.body
+  if (e.ctrlKey || e.metaKey || e.altKey || tg.closest('input, textarea, select, [contenteditable="true"]')) return
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key
+  if (k === '/') { e.preventDefault(); if ($('aq') || $('tq')) focusSearch(); else { location.hash = '#/'; setTimeout(focusSearch, 80) } return }
+  if (!player.cur) return
+  if (k === ' ' && !tg.closest('button, a, summary')) { e.preventDefault(); toggle() }
+  else if (k === 'ArrowRight') { e.preventDefault(); step(1) }
+  else if (k === 'ArrowLeft') { e.preventDefault(); $('prev').onclick() }
+  else if (k === 'l') toggleLyr()
+  else if (k === 'v') toggleVid()
+})
 
 /* ---------- events ---------- */
 function applySize() { document.documentElement.classList.toggle('big', st.big); $('size').setAttribute('aria-pressed', st.big); $('size2').setAttribute('aria-pressed', st.big) }
@@ -767,13 +846,18 @@ document.addEventListener('click', e => {
   if (d.edit) { goStep(st.place && st.type ? 3 : 0); return }
   if (d.finish) { save(); updateCount(); location.hash = '#/lista'; return }
   if (d.want) { toggleArt(d.want); syncWant(d.want); return }
+  if (d.view) { st.view = d.view; save(); render(true); return }
+  if (d.sort) { st.sort = d.sort; $('roster').innerHTML = vTable(); return }
+  if (d.playtbl) { const l = tblList().map(a => SONGS[`${a.s}:0`]); if (l.length) { play(l, 0, 'tabla'); openNP() } return }
+  if (d.copy) { navigator.clipboard.writeText(listTxt()).then(() => toast('Lista copiada'), () => toast('No se pudo copiar la lista')); return }
+  if (d.print) { window.print(); return }
   if (d.playall) { const l = listSongs(); if (l.length) { play(l, 0, 'list'); openNP() } return }
   if (d.playgenre) { const l = inGenre(d.playgenre).map(a => SONGS[`${a.s}:0`]); play(l, 0, 'g:' + d.playgenre); openNP(); return }
   if (d.play) {
     const x = SONGS[d.play]
     if (isNow(d.play)) { toggle(); return }
     const sig = l => l.map(a => SONGS[`${a.s}:0`]), qq = d.q || ''
-    const q = qq.startsWith('g:') ? sig(catHits() || inGenre(qq.slice(2))) : qq === 'sig' ? sig(ARTISTS) : qq.startsWith('top:') ? (TOP[qq.slice(4)] || BY[qq.slice(4)].songs.map((_, i) => SONGS[`${qq.slice(4)}:${i}`])) : BY[qq] ? BY[qq].songs.map((_, i) => SONGS[`${qq}:${i}`]) : listSongs()
+    const q = qq.startsWith('g:') ? sig(catHits() || inGenre(qq.slice(2))) : qq === 'sig' ? sig(ARTISTS) : qq === 'tabla' ? sig(tblList()) : qq.startsWith('top:') ? (TOP[qq.slice(4)] || BY[qq.slice(4)].songs.map((_, i) => SONGS[`${qq.slice(4)}:${i}`])) : BY[qq] ? BY[qq].songs.map((_, i) => SONGS[`${qq}:${i}`]) : listSongs()
     const i = Math.max(0, q.findIndex(y => y.key === d.play)); play(q, i, d.q); return
   }
 })
