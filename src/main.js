@@ -59,7 +59,8 @@ st.arts = st.arts.filter(s => BY[s])
 const save = () => { ['place', 'type', 'sel', 'arts', 'big', 'genre'].forEach(k => store.set(k, st[k])); store.set('events', null) }
 
 // los perfiles regionales usan géneros amplios; los llevamos a los géneros que maneja RYS
-const MAP = { popular: ['popular'], tropical: ['tropical', 'cumbia', 'salsa', 'merengue'], parrandera: ['parrandera'], vallenato: ['vallenato'], urbano: ['reggaeton'] }
+// trova e imitadores no salen en los perfiles: quedan como opción, sin marcarse solos
+const MAP = { popular: ['popular'], tropical: ['tropical', 'cumbia', 'salsa', 'merengue'], parrandera: ['parrandera'], vallenato: ['vallenato'], urbano: ['reggaeton'], trova: [], imitadores: [] }
 function profile(p) {
   let key = D2P[p.d] || 'antioquia'
   for (const k in OV) if (ODEPT[k].includes(p.m) || (ODEPT[k].includes(p.d) && OV[k].includes(p.m))) key = k
@@ -191,7 +192,7 @@ function vEvent() {
     ${gs.map(g => `<h2 class="sub">${G[g].n}<small>${G[g].d}</small></h2>
     <ul class="alist">${inGenre(g).map(a => `<li class="aitem ${hasArt(a.s) ? 'on' : ''}">
       <details>
-        <summary><img src="${photo(a.s, 1)}" alt="" loading="lazy"><span class="atxt"><b>${esc(a.n)}</b><span>${esc(a.songs[0].t)}</span><em class="open">Ver canciones<i class="chev" aria-hidden="true">${I.chev}</i></em></span></summary>
+        <summary><img src="${photo(a.s, 1)}" alt="" loading="lazy"><span class="atxt"><b>${esc(a.n)}</b><span>${esc(a.songs[0].t)}</span><em class="open">${a.songs[0].p ? 'Ver canciones' : 'Ver videos'}<i class="chev" aria-hidden="true">${I.chev}</i></em></span></summary>
         <p class="adesc">${esc(a.d)}</p>
         <ol class="songs top3">${a.songs.map((_, i) => songRow(SONGS[`${a.s}:${i}`], i + 1)).join('')}</ol>
         <a class="more" href="#/artista/${a.s}">Ver a ${esc(a.n)}${I.chev}</a>
@@ -244,9 +245,9 @@ function vArtist(s) {
     <div class="banner"><img src="${photo(a.s)}" alt="" class="bg"><div class="bfade"></div>
       <div class="binfo"><img src="${photo(a.s, 'm')}" alt="Foto de ${esc(a.n)}" class="bpic">
         <div><p class="eyebrow">${a.g.map(g => G[g].n).join(' · ')}</p><h1>${esc(a.n)}</h1><p class="adesc big">${esc(a.d)}</p>
-        <div class="acts"><button class="btn primary slim" data-play="${a.s}:0" data-q="top:${a.s}">${I.play}<span>Escuchar</span></button>${wantBtn(a, 'btn ghost slim')}</div>
+        <div class="acts"><button class="btn primary slim" data-play="${a.s}:0" data-q="top:${a.s}">${I.play}<span>${a.songs[0].p ? 'Escuchar' : 'Ver'}</span></button>${wantBtn(a, 'btn ghost slim')}</div>
         <a class="btn wa-line slim" href="${waArtist(a)}" target="_blank" rel="noopener">${I.wa}Cotizar por WhatsApp</a></div></div></div>
-    <section class="block"><h2 class="sub">Canciones populares</h2><ol class="songs top3" id="toplist">${topRows(a)}</ol></section>
+    <section class="block"><h2 class="sub">${a.songs[0].p ? 'Canciones populares' : 'En video'}</h2><ol class="songs top3" id="toplist">${topRows(a)}</ol></section>
     ${others.length ? shelf('a-o', '', 'Más de ' + G[a.g[0]].n.toLowerCase(), others.map(x => acard(x)).join(''), 'artists') : ''}
   </section>`
 }
@@ -403,10 +404,12 @@ function setPP(playing) {
 }
 function load(x) {
   player.cur = x
-  const u = srcOf(x), pre = POOL.get(u)
-  if (audio.src !== u) { audio.pause(); if (pre) { POOL.delete(u); audio = pre } else audio.src = u }
-  try { audio.currentTime = 0 } catch { }
-  if (npMode === 'vid') audio.pause() // en modo video suena el video, no el audio
+  if (x.p) {
+    const u = srcOf(x), pre = POOL.get(u)
+    if (audio.src !== u) { audio.pause(); if (pre) { POOL.delete(u); audio = pre } else audio.src = u }
+    try { audio.currentTime = 0 } catch { }
+  }
+  if (npMode === 'vid' || !x.p) audio.pause() // en modo video suena el video, no el audio (trova y humor solo tiene video)
   else audio.play().catch(() => setPP(false))
   setTimeout(() => warm(player.queue[player.idx + 1]), 600)
   $('miniCover').src = photo(x.a.s, 1); $('miniT').textContent = x.t; $('miniA').textContent = x.a.n
@@ -416,8 +419,9 @@ function load(x) {
   $('npY').textContent = ''
   const qs = encodeURIComponent(`${x.a.n} ${x.t}`)
   $('lkY').href = `https://www.youtube.com/results?search_query=${qs}`; $('lkS').href = `https://open.spotify.com/search/${qs}`; $('lkD').href = `https://www.deezer.com/search/${qs}`
-  const v = vidFor(x); $('mVid').disabled = !v
-  if (npMode === 'vid') { if (v) prepVid(v, true); else setMode('song') }
+  const v = vidFor(x); $('mVid').disabled = !v; $('mSong').disabled = !x.p
+  if (!x.p && npMode !== 'vid') { if ($('np').hidden) openNP(); setMode('vid') }
+  else if (npMode === 'vid') { if (v) prepVid(v, true); else setMode('song') }
   else if (v && !$('np').hidden) { clearTimeout(prepT); prepT = setTimeout(() => prepVid(v, false), 500) }
   $('npQ').textContent = player.queue.length > 1 ? `Canción ${player.idx + 1} de ${player.queue.length}` : 'Reproduciendo'
   syncAdd()
@@ -431,6 +435,7 @@ function load(x) {
 function vidFor(x) {
   const own = HOT[x.key] || x.a.songs.map((y, i) => fold(y.t) === fold(x.t) && HOT[`${x.a.s}:${i}`]).find(Boolean)
   if (own) return { id: own[0], s: own[1] }
+  if (x.y) return { id: x.y, s: 0 }
   const vs = VIDS.filter(v => v.a === x.a), t = fold(x.t), v = vs.find(v => fold(v.t).includes(t) || t.includes(fold(v.t))) || vs[0]
   return v && { id: v.id, s: 0 }
 }
@@ -496,6 +501,7 @@ function toggle() {
     if (vidReady) ytCmd(vidPlaying ? 'playVideo' : 'pauseVideo'); else vidWant = vidPlaying
     return
   }
+  if (!player.cur.p) { openNP(); setMode('vid'); return } // solo video: se retoma en el reproductor
   if (player.done) { player.done = false; return play(player.queue, 0, player.src) } audio.paused ? audio.play() : audio.pause() }
 function wire(el) {
   const on = (ev, f) => el.addEventListener(ev, e => { if (el === audio) f(e) })
@@ -527,7 +533,7 @@ on('timeupdate', () => {
 let fails = 0
 wire(audio)
 $('pp').onclick = toggle; $('miniPP').onclick = toggle
-$('prev').onclick = () => audio.currentTime > 3 ? (audio.currentTime = 0) : step(-1)
+$('prev').onclick = () => player.cur?.p && audio.currentTime > 3 ? (audio.currentTime = 0) : step(-1)
 $('next').onclick = () => step(1)
 let opener = null, npT = 0
 const bg = () => [document.querySelector('.shell'), $('tabs'), $('mini')]
@@ -540,7 +546,7 @@ function openNP() {
   np.classList.add('open'); sc.classList.add('on'); document.body.classList.add('np-open')
   $('pp').focus({ preventScroll: true })
   const v = player.cur && vidFor(player.cur)
-  clearTimeout(prepT); if (v) prepT = setTimeout(() => { if (!np.hidden) prepVid(v, false) }, 600)
+  clearTimeout(prepT); if (v) prepT = setTimeout(() => { if (!np.hidden && npMode !== 'vid') prepVid(v, false) }, 600)
 }
 function closeNP() {
   const np = $('np'), sc = $('npScrim')

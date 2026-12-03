@@ -26,11 +26,11 @@ for (const a of ARTISTS) for (const [i, song] of a.songs.entries()) {
   const key = `${a.s}:${i}`
   if (hot[key] && hot[key].length === 3 && !force) continue
   try {
-    const v = await findVideo(a, song)
+    const v = song.y ? { id: song.y, title: song.t } : await findVideo(a, song) // trova y humor ya trae su video
     if (!v) { miss.push(key); continue }
-    // Sin mapa de lo más repetido se arranca hacia el primer tercio, como en RUDY.
+    // Sin mapa de lo más repetido se arranca hacia el primer tercio, como en RUDY (un video propio, desde el inicio).
     const peak = await hotStart(v.id), secs = v.secs || clock(v.length)
-    hot[key] = [v.id, peak ?? (secs ? Math.round(secs * 0.3) : 45), peak === null ? 0 : 1]
+    hot[key] = [v.id, peak ?? (secs ? Math.round(secs * 0.3) : song.y ? 0 : 45), peak === null ? 0 : 1]
     done++; console.log(key, hot[key].join(' @ '), '·', v.title)
   } catch (e) { miss.push(key); console.warn(key, e.message) }
   await wait(400)
