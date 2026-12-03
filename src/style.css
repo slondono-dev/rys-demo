@@ -1042,3 +1042,12 @@ body.has-mini .toast { bottom: calc(var(--tab) + var(--safe-b) + 160px) }
 .lyr-n { margin: 0; padding: 10px 18px calc(var(--safe-b, 0px) + 14px); text-align: center; color: var(--tx3); font-size: .9rem; border-top: 1px solid var(--line) }
 .lyr-n:empty { display: none }
 @media (min-width: 960px) { .lyr { left: auto; width: min(520px, 100vw); right: 0 } }
+
+/* rendimiento: el desenfoque de fondo (backdrop-filter) se recalcula en cada cuadro de scroll y traba los celulares de gama media.
+   Sobre el fondo negro no se nota, así que las tarjetas y barras usan fondo casi opaco; solo flotan con vidrio el mini reproductor y el aviso */
+.glass, .gchip, .genre, .option, .pill, .aitem, .placecard, .pcard, .rtag, .search.glass input { -webkit-backdrop-filter: none; backdrop-filter: none }
+.top { background: #050403; -webkit-backdrop-filter: none; backdrop-filter: none }
+.tabs { background: rgba(8,8,9,.97); -webkit-backdrop-filter: none; backdrop-filter: none }
+.gbar { background: rgba(0,0,0,.95); -webkit-backdrop-filter: none; backdrop-filter: none }
+.sticky::before { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(0,0,0,.92) }
+.toolbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(0,0,0,.95) }

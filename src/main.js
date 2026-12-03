@@ -83,10 +83,23 @@ function preselect(w) { const o = byWeight(w), s = o.filter(g => w[g] >= 60).sli
 const picked = () => st.arts.map(s => BY[s]).filter(Boolean)
 const hasArt = s => st.arts.includes(s)
 const listSongs = () => picked().flatMap(a => a.songs.map((_, i) => SONGS[`${a.s}:${i}`]))
+// Marca "Lo quiero" en su sitio: redibujar la vista entera (más de 100 tarjetas con foto en el paso 4) traba el celular
+// y cierra lo que estaba abierto. En "Mi lista" sí se redibuja porque el artista sale de la lista.
+function syncWant(s) {
+  if (document.body.dataset.page === 'lista') return render(true)
+  const t = document.createElement('div')
+  document.querySelectorAll(`[data-want="${s}"]`).forEach(b => {
+    t.innerHTML = wantBtn(BY[s]); const n = t.firstElementChild
+    b.classList.toggle('on', hasArt(s)); b.setAttribute('aria-pressed', hasArt(s)); b.setAttribute('aria-label', n.getAttribute('aria-label')); b.innerHTML = n.innerHTML
+    const li = b.closest('.aitem'); if (li) li.classList.toggle('on', hasArt(s))
+  })
+  document.querySelectorAll('.gsec').forEach(d => { if (inGenre(d.dataset.gs).some(a => a.s === s)) d.querySelector(':scope > summary > h2').outerHTML = gHead(d.dataset.gs) })
+  const f = document.querySelector('[data-finish]'); if (f) f.outerHTML = finBtn()
+}
 function toggleArt(s, quiet) {
   if (hasArt(s)) {
     st.arts = st.arts.filter(x => x !== s)
-    if (!quiet) toast(`Quitamos a ${BY[s].n}`, () => { toggleArt(s, true); render(true) })
+    if (!quiet) toast(`Quitamos a ${BY[s].n}`, () => { toggleArt(s, true); syncWant(s) })
   } else { st.arts.push(s); if (!quiet) toast(`${BY[s].n} está en su lista`) }
   save(); updateCount(); syncAdd()
 }
@@ -190,11 +203,11 @@ function vEvent() {
     <ul class="genres">${byWeight(w).map(g => { const on = st.sel.includes(g); return `<li><button class="genre ${on ? 'on' : ''}" data-g="${g}" aria-pressed="${on}">
       ${faces(inGenre(g), 3)}<span class="gtxt"><b>${G[g].n}</b><span>${w[g] >= 75 ? 'Favorito allá · ' : ''}${inGenre(g).length} ${inGenre(g).length === 1 ? 'artista' : 'artistas'}</span></span><span class="tick">${on ? I.check : ''}</span></button></li>` }).join('')}</ul>
     <div class="sticky"><button class="btn primary" data-step="3" ${st.sel.length ? '' : 'disabled'}>${st.sel.length ? 'Siguiente: ver los artistas' : 'Escoja al menos un género'}</button></div>`
-  const gs = byWeight(w).filter(g => st.sel.includes(g)), n = st.arts.length
+  const gs = byWeight(w).filter(g => st.sel.includes(g))
   return `${stepper()}<h1 class="h">Los artistas para ${esc(st.place.m)}</h1>
     <p class="lead small">Toque un artista para oír sus 3 canciones más conocidas. Marque <b>Lo quiero</b> en los que le gustaría cotizar.</p>
-    ${gs.map(g => { const l = inGenre(g), on = l.filter(a => hasArt(a.s)).length; return `<details class="gsec" data-gs="${g}" ${gClosed.has(g) ? '' : 'open'}>
-    <summary><h2 class="sub">${G[g].n}<small>${G[g].d} · ${l.length} ${l.length === 1 ? 'artista' : 'artistas'}${on ? ` · <b>${on} en su lista</b>` : ''}</small></h2><i class="chev" aria-hidden="true">${I.chev}</i></summary>
+    ${gs.map(g => { const l = inGenre(g); return `<details class="gsec" data-gs="${g}" ${gClosed.has(g) ? '' : 'open'}>
+    <summary>${gHead(g)}<i class="chev" aria-hidden="true">${I.chev}</i></summary>
     <ul class="alist">${l.map(a => `<li class="aitem ${hasArt(a.s) ? 'on' : ''}">
       <details>
         <summary><img src="${photo(a.s, 1)}" alt="" loading="lazy"><span class="atxt"><i class="wsp" aria-hidden="true"></i><b>${esc(a.n)}</b><span>${esc(a.songs[0].t)}</span><em class="open">${a.songs[0].p ? 'Ver canciones' : 'Ver videos'}<i class="chev" aria-hidden="true">${I.chev}</i></em></span></summary>
@@ -204,8 +217,14 @@ function vEvent() {
       </details>
       ${wantBtn(a, 'sm')}
     </li>`).join('')}</ul></details>` }).join('')}
-    <div class="sticky"><button class="btn primary" data-finish="1" ${n ? '' : 'disabled'}>${n ? `Ver mi lista · ${n} ${n === 1 ? 'artista' : 'artistas'}` : 'Marque al menos un artista'}</button></div>`
+    <div class="sticky">${finBtn()}</div>`
 }
+// título de cada género del paso 4 (con cuántos van en la lista) y botón de abajo: se redibujan solos al marcar "Lo quiero"
+function gHead(g) {
+  const l = inGenre(g), on = l.filter(a => hasArt(a.s)).length
+  return `<h2 class="sub">${G[g].n}<small>${G[g].d} · ${l.length} ${l.length === 1 ? 'artista' : 'artistas'}${on ? ` · <b>${on} en su lista</b>` : ''}</small></h2>`
+}
+const finBtn = (n = st.arts.length) => `<button class="btn primary" data-finish="1" ${n ? '' : 'disabled'}>${n ? `Ver mi lista · ${n} ${n === 1 ? 'artista' : 'artistas'}` : 'Marque al menos un artista'}</button>`
 
 function jsonp(u) {
   return new Promise((res, rej) => {
@@ -329,7 +348,6 @@ function render(keepScroll) {
   }
   const aq = $('aq'); if (aq) aq.addEventListener('input', () => { st.q = aq.value; $('roster').innerHTML = vFeed(); document.querySelectorAll('.gchip').forEach(c => { const on = !st.q && c.getAttribute('href') === '#/g/' + st.genre; c.classList.toggle('on', on); c.toggleAttribute('aria-current', on) }) })
   if (p === 'artista') loadTop(BY[a])
-  setTimeout(() => warmView(app, 4), 300)
   if (p === 'evento' && st.step === 0) { const q = $('q'); q.addEventListener('input', search); q.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('res').querySelector('button'); if (b) b.click() } }) }
 }
 function search() {
@@ -398,7 +416,7 @@ function warm(x) {
   if (!x || !x.p) return
   const u = srcOf(x); if (POOL.has(u) || audio.src === u) return
   const el = new Audio(); el.preload = 'auto'; el.src = u; wire(el); POOL.set(u, el)
-  if (POOL.size > 14) { const k = POOL.keys().next().value, old = POOL.get(k); POOL.delete(k); old.removeAttribute('src'); old.load() }
+  if (POOL.size > 6) { const k = POOL.keys().next().value, old = POOL.get(k); POOL.delete(k); old.removeAttribute('src'); old.load() }
 }
 const warmKey = k => warm(SONGS[k])
 const player = { queue: [], idx: 0, cur: null }
@@ -429,9 +447,10 @@ function load(x) {
   const qs = encodeURIComponent(`${x.a.n} ${x.t}`)
   $('lkY').href = `https://www.youtube.com/results?search_query=${qs}`; $('lkS').href = `https://open.spotify.com/search/${qs}`; $('lkD').href = `https://www.deezer.com/search/${qs}`
   const v = vidFor(x); $('mVid').disabled = !v; $('mSong').disabled = !x.p
+  // el video de YouTube (lo más pesado de la app) solo se carga al tocar "Video"; mientras tanto se suelta el anterior y se ve su portada
+  if (npMode !== 'vid') { if (vidKey) { vidKey = ''; $('npVf').src = 'about:blank'; $('npVid').classList.remove('ready') } if (v) $('npPoster').src = thumb(v.id) }
   if (!x.p && npMode !== 'vid') { if ($('np').hidden) openNP(); setMode('vid') }
   else if (npMode === 'vid') { if (v) prepVid(v, true); else setMode('song') }
-  else if (v && !$('np').hidden) { clearTimeout(prepT); prepT = setTimeout(() => prepVid(v, false), 500) }
   syncAdd()
   $('mini').hidden = false; document.body.classList.add('has-mini')
   document.querySelectorAll('[data-row]').forEach(r => r.classList.toggle('now', r.dataset.row === x.key))
@@ -449,7 +468,7 @@ function vidFor(x) {
 }
 // El video se deja cargado (en pausa) mientras se oye la canción: al tocar "Video" arranca de una.
 // Le hablamos al reproductor de YouTube por mensajes (enablejsapi) para darle play o pausa.
-let npMode = 'song', vidKey = '', vidReady = false, vidWant = false, vidPing = 0, vidT = 0, prepT = 0, vidPlaying = false
+let npMode = 'song', vidKey = '', vidReady = false, vidWant = false, vidPing = 0, vidT = 0, vidPlaying = false
 const ytSend = o => { const w = $('npVf').contentWindow; if (w && vidKey) w.postMessage(JSON.stringify(o), '*') }
 const ytCmd = (func, args = []) => ytSend({ event: 'command', func, args })
 function prepVid(v, play) {
@@ -644,8 +663,6 @@ function openNP() {
   void np.offsetHeight // el navegador registra el punto de partida (abajo) y así anima la subida completa
   np.classList.add('open'); sc.classList.add('on'); document.body.classList.add('np-open')
   $('pp').focus({ preventScroll: true })
-  const v = player.cur && vidFor(player.cur)
-  clearTimeout(prepT); if (v) prepT = setTimeout(() => { if (!np.hidden && npMode !== 'vid') prepVid(v, false) }, 600)
 }
 function closeNP() {
   closeLyr()
@@ -703,7 +720,7 @@ function swipeSong(d) {
   }, 190)
 }
 $('miniOpen').onclick = openNP; $('npClose').onclick = closeNP; $('npScrim').onclick = closeNP
-$('npAdd').onclick = () => { if (!player.cur) return; toggleArt(player.cur.a.s); render(true) }
+$('npAdd').onclick = () => { if (!player.cur) return; toggleArt(player.cur.a.s); syncWant(player.cur.a.s) }
 $('miniX').onclick = () => { audio.pause(); $('mini').hidden = true; document.body.classList.remove('has-mini') }
 $('npA').onclick = () => closeNP()
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('vm').hidden) return closeVideo(); if (e.key === 'Escape' && !$('lyr').hidden) return closeLyr(); if (e.key === 'Escape' && !$('np').hidden) closeNP() })
@@ -719,7 +736,6 @@ function applySize() { document.documentElement.classList.toggle('big', st.big);
 $('size').onclick = $('size2').onclick = () => { st.big = !st.big; save(); applySize(); toast(st.big ? 'Letra más grande' : 'Letra normal') }
 const intent = e => { const b = e.target.closest && e.target.closest('[data-play]'); if (b) warmKey(b.dataset.play) }
 document.addEventListener('pointerdown', intent, { passive: true }); document.addEventListener('mouseover', intent, { passive: true })
-function warmView(root, n) { [...root.querySelectorAll('[data-play]')].slice(0, n).forEach(b => warmKey(b.dataset.play)) }
 document.addEventListener('click', e => {
   const v = e.target.closest('[data-video]'); if (v) { openVideo(v.dataset.video); return }
   const sc = e.target.closest('[data-scroll]'); if (sc) { const r = $(sc.dataset.scroll); if (r) r.scrollBy({ left: +sc.dataset.dir * r.clientWidth * .85, behavior: 'smooth' }); return }
@@ -729,7 +745,7 @@ document.addEventListener('click', e => {
   if (d.ptog) {
     const li = b.closest('.pcard'), open = !listOpen.has(d.ptog)
     open ? listOpen.add(d.ptog) : listOpen.delete(d.ptog)
-    li.classList.toggle('open', open); b.setAttribute('aria-expanded', open); if (open) warmView(li, 3)
+    li.classList.toggle('open', open); b.setAttribute('aria-expanded', open)
     return
   }
   if (d.topmore) {
@@ -750,7 +766,7 @@ document.addEventListener('click', e => {
   if (d.g) { st.sel = st.sel.includes(d.g) ? st.sel.filter(x => x !== d.g) : [...st.sel, d.g]; save(); render(true); return }
   if (d.edit) { goStep(st.place && st.type ? 3 : 0); return }
   if (d.finish) { save(); updateCount(); location.hash = '#/lista'; return }
-  if (d.want) { toggleArt(d.want); render(true); return }
+  if (d.want) { toggleArt(d.want); syncWant(d.want); return }
   if (d.playall) { const l = listSongs(); if (l.length) { play(l, 0, 'list'); openNP() } return }
   if (d.playgenre) { const l = inGenre(d.playgenre).map(a => SONGS[`${a.s}:0`]); play(l, 0, 'g:' + d.playgenre); openNP(); return }
   if (d.play) {
