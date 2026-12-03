@@ -1155,3 +1155,14 @@ body { display: block } .shell { min-width: 0 }
 .sticky .btn { width: auto; min-width: min(100%, 320px); pointer-events: auto; box-shadow: 0 1px 0 rgba(255,245,210,.6) inset, 0 12px 30px rgba(0,0,0,.75) }
 /* tabla: el encabezado se pega arriba del todo (en PC no hay barra superior en el catálogo) */
 @media (min-width: 960px) { .tbl thead th { top: 0 } }
+/* ficha del artista: fondo difuminado de borde a borde desde arriba del todo (detrás de "Volver") que se funde con el negro;
+   la barra de arriba se vuelve transparente y solo toma fondo al bajar */
+.shell { position: relative }
+.amb { position: absolute; top: 0; left: 0; right: 0; height: min(760px, 95vh); overflow: hidden; pointer-events: none; background-size: 0 0; -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent); mask-image: linear-gradient(180deg, #000 30%, transparent) }
+.amb::before { content: ""; position: absolute; inset: -80px; background-image: inherit; background-size: cover; background-position: 50% 30%; filter: blur(48px) saturate(1.35) brightness(.6); transition: background-image .8s ease }
+body:not([data-page="artista"]) .amb { display: none }
+.top { transition: background-color .25s }
+body[data-page="artista"]:not(.scrolled) .top { background: transparent }
+body[data-page="artista"]:not(.scrolled) .top::after { opacity: 0 }
+.banner { overflow: visible }
+@media (min-width: 960px) { .amb { left: var(--side) } }

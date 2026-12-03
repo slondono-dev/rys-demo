@@ -352,7 +352,7 @@ function vArtist(s) {
   const a = BY[s]; if (!a) return vCatalog()
   const others = inGenre(a.g[0]).filter(x => x !== a)
   return `<section class="artist2">
-    <div class="banner"><img src="${photo(a.s)}" alt="" class="bg"><div class="bfade"></div>
+    <div class="banner">
       <div class="binfo"><img src="${photo(a.s, 'm')}" alt="Foto de ${esc(a.n)}" class="bpic">
         <div><p class="eyebrow">${a.g.map(g => `<a class="glink" href="#/g/${g}">${G[g].n}</a>`).join(' · ')}</p><h1>${esc(a.n)}</h1><p class="adesc big">${esc(a.d)}</p>
         <div class="acts"><button class="btn primary slim" data-play="${a.s}:0" data-q="top:${a.s}">${I.play}<span>${a.songs[0].p ? 'Escuchar' : 'Ver'}</span></button>${wantBtn(a, 'btn ghost slim')}</div></div></div></div>
@@ -419,6 +419,7 @@ function render(keepScroll) {
   const sub = p === 'artista' || (p === 'evento' && st.step > 0)
   const isNew = h !== route
   $('back').hidden = !sub
+  if (p === 'artista') ambient(player.cur && player.cur.a.s === a ? cover(player.cur.c, 300) : photo(a, 'm'))
   document.body.dataset.page = p || 'home'; document.body.classList.toggle('is-sub', sub)
   if (isNew) {
     if (!keepScroll) window.scrollTo(0, 0); route = h
@@ -428,6 +429,10 @@ function render(keepScroll) {
   if (p === 'artista') loadTop(BY[a])
   if (p === 'evento' && st.step === 0) { const q = $('q'); q.addEventListener('input', search); q.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('res').querySelector('button'); if (b) b.click() } }) }
 }
+// ficha del artista como en YouTube Music: su foto difuminada pinta toda la parte de arriba (también detrás de "Volver")
+// y pasa a la portada de la canción del artista que esté sonando
+const ambient = u => { $('amb').style.backgroundImage = `url("${u}")` }
+addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 8), { passive: true })
 function search() {
   const q = fold($('q').value.trim()), r = $('res')
   if (q.length < 2) { r.innerHTML = ''; $('resN').textContent = ''; return }
@@ -519,6 +524,7 @@ function load(x) {
   pic($('npPhoto'), photo(x.a.s)); $('npCover').src = cover(x.c, 400)
   $('npLyr').hidden = !x.p; if (x.p) lyrics(x); if (!$('lyr').hidden) x.p ? fillLyr() : closeLyr()
   $('npBg').style.backgroundImage = `url(${cover(x.c, 300)})`
+  if (location.hash === '#/artista/' + x.a.s) ambient(cover(x.c, 300))
   $('npT').textContent = x.t; $('npA').textContent = x.a.n; $('npA').href = `#/artista/${x.a.s}`
   $('npY').textContent = ''
   const qs = encodeURIComponent(`${x.a.n} ${x.t}`)
