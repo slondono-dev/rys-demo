@@ -102,23 +102,19 @@ function syncWant(s) {
   document.querySelectorAll('.gsec').forEach(d => { if (inGenre(d.dataset.gs).some(a => a.s === s)) d.querySelector(':scope > summary > h2').outerHTML = gHead(d.dataset.gs) })
   const f = $('fin'); if (f) f.innerHTML = finBtn()
 }
-function toggleArt(s, quiet) {
-  if (hasArt(s)) {
-    st.arts = st.arts.filter(x => x !== s)
-    if (!quiet) toast(`Quitamos a ${BY[s].n}`, () => { toggleArt(s, true); syncWant(s) })
-  } else { st.arts.push(s); if (!quiet) toast(`${BY[s].n} está en su lista`) }
+// sin alertas al agregar o quitar: el botón mismo cambia a "En mi lista"
+function toggleArt(s) {
+  st.arts = hasArt(s) ? st.arts.filter(x => x !== s) : [...st.arts, s]
   save(); updateCount(); syncAdd()
 }
 
 /* ---------- UI bits ---------- */
+// aviso discreto: solo para el tamaño de letra y cuando la música no carga
 let toastT
-let undoFn = null
-function toast(t, undo) {
-  const el = $('toast'); undoFn = undo || null
-  el.innerHTML = esc(t) + (undo ? '<button id="undo">Deshacer</button>' : '')
-  el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), undo ? 4000 : 1800)
+function toast(t) {
+  const el = $('toast'); el.textContent = t
+  el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2200)
 }
-$('toast').addEventListener('click', e => { if (e.target.id === 'undo' && undoFn) { undoFn(); undoFn = null; $('toast').classList.remove('on') } })
 function updateCount() { const n = st.arts.length, c = $('count'); if (!c) return; c.hidden = !n; c.textContent = n; $('countTxt').textContent = n ? `, ${n} artistas` : '' }
 const isNow = k => player.cur && player.cur.key === k
 const eq = '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>'
@@ -719,7 +715,6 @@ on('pause', () => { if (npMode !== 'vid') setPP(false) })
 on('ended', () => {
   if (player.idx < player.queue.length - 1) return step(1)
   setPP(false); player.done = true
-  if (player.queue.length > 1) { toast('Terminó la lista. Toque ▶ para oírla de nuevo.') }
 })
 on('playing', () => { fails = 0 })
 on('error', () => {
@@ -878,9 +873,8 @@ document.addEventListener('click', e => {
   }
   if (d.m) {
     const changed = !st.place || st.place.m !== d.m || st.place.d !== d.d
-    const prev = { place: st.place, sel: st.sel, removed: st.removed }
     st.place = { m: d.m, d: d.d }
-    if (changed) { st.sel = null; st.removed = []; if (prev.place && prev.sel) toast(`Cambió a ${d.m}`, () => { Object.assign(st, prev); save(); updateCount(); render() }) }
+    if (changed) st.sel = null
     save(); updateCount(); goStep(1); return
   }
   if (d.step) { goStep(+d.step); return }
