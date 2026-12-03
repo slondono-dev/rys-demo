@@ -2,10 +2,14 @@
 
 El audio del catálogo es un fragmento de 30 s y Apple no dice desde qué segundo de la canción es.
 Para resaltar la línea que suena hay que saberlo con certeza: transcribimos el fragmento (Whisper, local)
-y buscamos sus frases de 3 palabras en la letra con tiempos de LRCLIB. Solo se guarda el desfase si varias
-frases, de líneas distintas, coinciden en el mismo segundo. Si no, la canción queda sin seguimiento.
+y lo comparamos con la letra de LRCLIB de dos formas:
+  1. desfase: si la letra trae tiempos, buscamos el segundo de la canción donde lo oído cae en sus líneas;
+  2. alineación: palabra por palabra contra el texto, sacando en qué segundo del fragmento empieza cada línea
+     (sirve aunque la letra no traiga tiempos o sean de otra versión de la canción).
+Solo se guarda si lo oído coincide con claridad en varias líneas; si no, la canción queda sin seguimiento.
 
-Uso:  npm run lyrics   (o python scripts/lyrsync.py; --force rehace todo)
+Uso:  npm run lyrics   (python scripts/lyrsync.py [--retry] [--force] [--model medium])
+      --retry vuelve a intentar las que quedaron sin seguimiento; --force rehace todo.
 Requiere: pip install faster-whisper
 """
 import json, re, sys, subprocess, tempfile, unicodedata, urllib.parse, urllib.request, os
@@ -15,9 +19,6 @@ from difflib import SequenceMatcher
 from faster_whisper import WhisperModel
 
 OUT = os.path.join(os.path.dirname(__file__), '..', 'src', 'lyr.json')
-
-
-
 
 
 def fold(s):
@@ -42,22 +43,32 @@ def pcm(path):
 
 
 def lrclib(artist, title):
+    """Letras candidatas para la canción: la exacta y, si no, las de la búsqueda (con y sin tiempos)."""
+    out, ft, fa = [], ' '.join(fold(title)), fold(artist)[:1]
     q = urllib.parse.urlencode({'artist_name': artist, 'track_name': title})
-    try:
-        d = json.loads(get(f'https://lrclib.net/api/get?{q}'))
-        if d.get('syncedLyrics'):
-            return d
-    except Exception:
-        pass
-    try:
-        return next((d for d in json.loads(get(f'https://lrclib.net/api/search?{q}')) if d.get('syncedLyrics')), None)
-    except Exception:
-        return None
+    for url in (f'https://lrclib.net/api/get?{q}', f'https://lrclib.net/api/search?{q}',
+                'https://lrclib.net/api/search?' + urllib.parse.urlencode({'q': f'{artist} {title}'})):
+        try:
+            d = json.loads(get(url))
+        except Exception:
+            continue
+        for x in (d if isinstance(d, list) else [d]):
+            t = ' '.join(fold(x.get('trackName') or ''))
+            same = t and (ft in t or t in ft) and (not fa or fa[0] in fold(x.get('artistName') or ''))
+            if same and (x.get('syncedLyrics') or x.get('plainLyrics')) and all(x['id'] != y['id'] for y in out):
+                out.append(x)
+    return sorted(out, key=lambda x: not x.get('syncedLyrics'))[:4]
+
+
+def text_lines(d):
+    """Las líneas de texto tal como las arma la app (src/main.js hace lo mismo)."""
+    plain = d.get('plainLyrics') or '\n'.join(t for _, t in lrc(d.get('syncedLyrics')))
+    return [l.strip() for l in plain.split('\n') if l.strip()]
 
 
 def lrc(text):
     out = []
-    for l in text.splitlines():
+    for l in (text or '').splitlines():
         m = re.match(r'^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$', l.strip())
         if m:
             out.append((int(m[1]) * 60 + float(m[2]), m[3]))
@@ -113,19 +124,69 @@ def offset(lines, words, dur=30):
     return o if ok / len(ws) >= 0.4 else None
 
 
+def align(lines, words):
+    """Alineación local (Smith-Waterman) de lo oído contra el texto. Devuelve [[segundo del fragmento, línea]] o None."""
+    lw = [(w, i) for i, l in enumerate(lines) for w in fold(l)]
+    T = words
+    if len(T) < 8 or not lw:
+        return None
+    memo = {}
+    def sc(a, b):
+        if (a, b) not in memo:
+            memo[a, b] = (2 if a == b or (len(a) >= 3 and alike(a, b)) else -1)
+        return memo[a, b]
+    H = [[0] * (len(lw) + 1) for _ in range(len(T) + 1)]
+    best = (0, 0, 0)
+    for i in range(1, len(T) + 1):
+        for j in range(1, len(lw) + 1):
+            v = max(0, H[i - 1][j - 1] + sc(T[i - 1][1], lw[j - 1][0]), H[i - 1][j] - 1, H[i][j - 1] - 1)
+            H[i][j] = v
+            if v > best[0]:
+                best = (v, i, j)
+    _, i, j = best
+    pairs = []
+    while i > 0 and j > 0 and H[i][j] > 0:
+        if H[i][j] == H[i - 1][j - 1] + sc(T[i - 1][1], lw[j - 1][0]) and sc(T[i - 1][1], lw[j - 1][0]) > 0:
+            pairs.append((i - 1, j - 1)); i -= 1; j -= 1
+        elif H[i][j] == H[i - 1][j] - 1:
+            i -= 1
+        else:
+            j -= 1
+    pairs.reverse()
+    if not pairs:
+        return None
+    lo, hi = T[pairs[0][0]][0], T[pairs[-1][0]][0]
+    span = [w for t, w in T if lo <= t <= hi and len(w) >= 3]
+    long_hits = [p for p in pairs if len(T[p[0]][1]) >= 3]
+    first = {}
+    for k, m in pairs:
+        first.setdefault(lw[m][1], T[k][0])
+    marks, last = [], -1.0
+    for line in sorted(first):
+        t = max(0.0, first[line] - 0.2)
+        if t > last:
+            marks.append([round(t, 1), line]); last = t
+    # pasa solo si casi todo lo cantado en ese tramo está en la letra y cubre varias líneas
+    if len(long_hits) < 8 or len(long_hits) / max(1, len(span)) < 0.6 or len(marks) < 3:
+        return None
+    return marks
+
+
 def main():
     root = os.path.join(os.path.dirname(__file__), '..')
     jobs = json.loads(subprocess.check_output(['node', 'scripts/lyrjobs.mjs'], cwd=root, shell=os.name == 'nt'))
     res = json.load(open(OUT, encoding='utf8')) if os.path.exists(OUT) else {}
-    model = WhisperModel('small', device='cpu', compute_type='int8')
+    size = sys.argv[sys.argv.index('--model') + 1] if '--model' in sys.argv else 'small'
+    model = WhisperModel(size, device='cpu', compute_type='int8')
     ok = 0
     for n, j in enumerate(jobs, 1):
-        if j['key'] in res and '--force' not in sys.argv:
+        done = j['key'] in res and (res[j['key']] is not None or '--retry' not in sys.argv)
+        if done and '--force' not in sys.argv:
+            ok += res[j['key']] is not None
             continue
-        d = lrclib(j['artist'], j['title'])
+        recs = lrclib(j['artist'], j['title'])
         r = None
-        if d:
-            lines = lrc(d['syncedLyrics'])
+        if recs:
             with tempfile.NamedTemporaryFile(suffix='.m4a', delete=False) as f:
                 f.write(get(j['url']))
             try:
@@ -133,14 +194,18 @@ def main():
                 words = [(w.start, x) for s in segs for w in s.words for x in fold(w.word)]
             finally:
                 os.unlink(f.name)
-            o = offset(lines, words)
-            if o is not None:
-                r = [d['id'], o]
-        res[j['key']] = r  # None = sin seguimiento (validado que no se pudo confirmar)
+            for d in recs:
+                o = offset(lrc(d['syncedLyrics']), words) if d.get('syncedLyrics') else None
+                if o is not None:
+                    r = [d['id'], o]; break
+                m = align(text_lines(d), words)
+                if m:
+                    r = [d['id'], None, m]; break
+        res[j['key']] = r  # None = sin seguimiento (no se pudo confirmar contra el audio)
         ok += r is not None
-        print(f"{n}/{len(jobs)} {j['key']}: {r if r else 'sin seguimiento'}", flush=True)
+        print(f"{n}/{len(jobs)} {j['key']}: {'desfase' if r and r[1] is not None else 'alineada' if r else 'sin seguimiento'}", flush=True)
         json.dump(res, open(OUT, 'w', encoding='utf8'), separators=(',', ':'))
-    print('listo:', ok, 'con seguimiento')
+    print('listo:', ok, 'con seguimiento de', len(jobs))
 
 
 if __name__ == '__main__':
