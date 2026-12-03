@@ -1146,3 +1146,6 @@ body.has-mini .toast { bottom: calc(var(--tab) + var(--safe-b) + 160px) }
 }
 /* PC: más aire entre el buscador y las categorías (el campo sobresale de su caja, por eso el margen es mayor) */
 @media (min-width: 960px) { .home2 .gbar2 { margin-top: 34px } .home2 .gbar2 .gchips { gap: 10px } }
+/* ficha: los géneros del artista llevan a su categoría */
+.glink { color: inherit; text-decoration: underline; text-decoration-color: rgba(236,218,142,.4); text-underline-offset: 3px }
+.glink:hover { color: var(--g3) }

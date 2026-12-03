@@ -40,6 +40,10 @@ ARTISTS.forEach(a => {
   a.songs.forEach((x, i) => { SONGS[`${a.s}:${i}`] = { ...x, key: `${a.s}:${i}`, a } })
 })
 const inGenre = g => g === 'todos' ? ARTISTS : ARTISTS.filter(a => a.g.includes(g))
+// Un artista puede estar en varios géneros: en cada uno suenan sus canciones de ese género (las marcadas con él o las de
+// repertorio común, sin marca). En "Todos", en su ficha y en la lista suenan todas.
+const keysIn = (a, g) => { const all = a.songs.map((_, i) => `${a.s}:${i}`), k = all.filter((_, i) => !G[g] || !a.songs[i].g || a.songs[i].g === g); return k.length ? k : all }
+const firstIn = (a, g) => SONGS[keysIn(a, g)[0]]
 const GENRES = Object.keys(G).filter(g => inGenre(g).length)
 // "Todos" solo existe en el catálogo; el armado del evento sigue usando los géneros reales
 const TODOS = { n: 'Todos', d: 'Todo el catálogo de RYS' }
@@ -118,10 +122,10 @@ $('toast').addEventListener('click', e => { if (e.target.id === 'undo' && undoFn
 function updateCount() { const n = st.arts.length, c = $('count'); if (!c) return; c.hidden = !n; c.textContent = n; $('countTxt').textContent = n ? `, ${n} artistas` : '' }
 const isNow = k => player.cur && player.cur.key === k
 const eq = '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>'
-function songRow(x, n) {
+function songRow(x, n, q = x.a.s) {
   const now = isNow(x.key)
   return `<li class="song ${now ? 'now' : ''}" data-row="${x.key}">
-    <button class="song-main" data-play="${x.key}" data-q="${x.a.s}" aria-label="Escuchar ${esc(x.t)} de ${esc(x.a.n)}" ${now ? 'aria-current="true"' : ''}>
+    <button class="song-main" data-play="${x.key}" data-q="${q}" aria-label="Escuchar ${esc(x.t)} de ${esc(x.a.n)}" ${now ? 'aria-current="true"' : ''}>
       <span class="num">${n}</span><span class="art"><img src="${cover(x.c, 160)}" alt="" loading="lazy">${eq}</span>
       <span class="txt"><b>${esc(x.t)}</b><span>${esc(x.a.n)}</span></span><span class="pbtn">${I.play}</span>
     </button>
@@ -142,7 +146,7 @@ const vcard = v => `<li class="vcard"><button data-video="${v.id}" aria-label="V
   <b>${esc(v.t)}</b><span>${esc(v.a.n)} · Video</span></button></li>`
 // g = la lista que suena al tocar play (por defecto, el género del artista; en "Todos", todo el catálogo)
 function acard(a, g = a.g[0]) {
-  const x = SONGS[`${a.s}:0`], now = isNow(x.key)
+  const x = firstIn(a, g), now = isNow(x.key)
   return `<li class="acard2 ${now ? 'now' : ''}" data-row="${x.key}">
     <div class="abox"><a class="aph" href="#/artista/${a.s}" aria-label="Ver a ${esc(a.n)}"><img src="${photo(a.s, 'm')}" alt="" loading="lazy" class="fade" onload="this.classList.add('ld')"></a>
     <button class="aplay" data-play="${x.key}" data-q="g:${g}" aria-label="Escuchar ${esc(x.t)} de ${esc(a.n)}"><span class="pi">${I.play}</span><span class="pa">${I.pause}</span></button></div>
@@ -161,7 +165,7 @@ function vFeed() {
   const hits = catHits(), g = st.genre
   if (hits) {
     if (!hits.length) return `<div class="nores glass"><h2>Sin resultados</h2><p>No encontramos "${esc(st.q)}". Pruebe con otro nombre o toque un género.</p></div>`
-    return `<div class="ghead"><h2>Resultados</h2><span class="gcount">${hits.length} ${hits.length === 1 ? 'artista' : 'artistas'}</span></div><ul class="agrid2">${hits.map(a => acard(a)).join('')}</ul>`
+    return `<div class="ghead"><h2>Resultados</h2><span class="gcount">${hits.length} ${hits.length === 1 ? 'artista' : 'artistas'}</span></div><ul class="agrid2">${hits.map(a => acard(a, 'todos')).join('')}</ul>`
   }
   const l = inGenre(g), gi = gInfo(g)
   return `<div class="ghead"><div><h2>${gi.n}</h2><p class="gdesc">${esc(gi.d)} · ${l.length} ${l.length === 1 ? 'artista' : 'artistas'}</p></div>
@@ -188,7 +192,7 @@ function tblList() {
 const tcount = n => `${n} ${n === 1 ? 'artista' : 'artistas'}`
 function trows(l) {
   if (!l.length) return `<tr><td colspan="5" class="tnone">No encontramos "${esc(st.q)}" en este género.</td></tr>`
-  return l.map(a => { const x = SONGS[`${a.s}:0`]; return `<tr class="${isNow(x.key) ? 'now' : ''}" data-row="${x.key}">
+  return l.map(a => { const x = firstIn(a, st.genre); return `<tr class="${isNow(x.key) ? 'now' : ''}" data-row="${x.key}">
     <td class="c-play"><button class="tplay" data-play="${x.key}" data-q="tabla" aria-label="${x.p ? 'Escuchar' : 'Ver'} ${esc(x.t)} de ${esc(a.n)}"><span class="pi">${I.play}</span><span class="pa">${I.pause}</span></button></td>
     <td><a class="tart" href="#/artista/${a.s}"><img src="${photo(a.s, 1)}" alt="" loading="lazy"><b>${esc(a.n)}</b></a></td>
     <td class="c-gen">${a.g.map(k => G[k].n).join(', ')}</td>
@@ -248,9 +252,9 @@ function vEvent() {
     <summary>${gHead(g)}<i class="chev" aria-hidden="true">${I.chev}</i></summary>
     <ul class="alist">${l.map(a => `<li class="aitem ${hasArt(a.s) ? 'on' : ''}">
       <details>
-        <summary><img src="${photo(a.s, 1)}" alt="" loading="lazy"><span class="atxt"><i class="wsp" aria-hidden="true"></i><b>${esc(a.n)}</b><span>${esc(a.songs[0].t)}</span><em class="open">${a.songs[0].p ? 'Ver canciones' : 'Ver videos'}<i class="chev" aria-hidden="true">${I.chev}</i></em></span></summary>
+        <summary><img src="${photo(a.s, 1)}" alt="" loading="lazy"><span class="atxt"><i class="wsp" aria-hidden="true"></i><b>${esc(a.n)}</b><span>${esc(firstIn(a, g).t)}</span><em class="open">${firstIn(a, g).p ? 'Ver canciones' : 'Ver videos'}<i class="chev" aria-hidden="true">${I.chev}</i></em></span></summary>
         <p class="adesc">${esc(a.d)}</p>
-        <ol class="songs top3">${a.songs.map((_, i) => songRow(SONGS[`${a.s}:${i}`], i + 1)).join('')}</ol>
+        <ol class="songs top3">${keysIn(a, g).map((k, i) => songRow(SONGS[k], i + 1, `${a.s}|${g}`)).join('')}</ol>
         <a class="more" href="#/artista/${a.s}">Ver a ${esc(a.n)}${I.chev}</a>
       </details>
       ${wantBtn(a, 'sm')}
@@ -306,11 +310,12 @@ function vArtist(s) {
   return `<section class="artist2">
     <div class="banner"><img src="${photo(a.s)}" alt="" class="bg"><div class="bfade"></div>
       <div class="binfo"><img src="${photo(a.s, 'm')}" alt="Foto de ${esc(a.n)}" class="bpic">
-        <div><p class="eyebrow">${a.g.map(g => G[g].n).join(' · ')}</p><h1>${esc(a.n)}</h1><p class="adesc big">${esc(a.d)}</p>
+        <div><p class="eyebrow">${a.g.map(g => `<a class="glink" href="#/g/${g}">${G[g].n}</a>`).join(' · ')}</p><h1>${esc(a.n)}</h1><p class="adesc big">${esc(a.d)}</p>
         <div class="acts"><button class="btn primary slim" data-play="${a.s}:0" data-q="top:${a.s}">${I.play}<span>${a.songs[0].p ? 'Escuchar' : 'Ver'}</span></button>${wantBtn(a, 'btn ghost slim')}</div>
         <a class="btn wa-line slim" href="${waArtist(a)}" target="_blank" rel="noopener">${I.wa}Cotizar por WhatsApp</a></div></div></div>
     <section class="block"><h2 class="sub">${a.songs[0].p ? 'Canciones populares' : 'En video'}</h2><ol class="songs top3" id="toplist">${topRows(a)}</ol></section>
-    ${others.length ? shelf('a-o', '', 'Más de ' + G[a.g[0]].n.toLowerCase(), others.map(x => acard(x)).join(''), 'artists') : ''}
+    ${a.g.length > 1 && a.songs.some(x => x.g) ? a.g.map(g => `<section class="block"><h2 class="sub">En ${G[g].n.toLowerCase()}</h2><ol class="songs top3">${keysIn(a, g).map((k, i) => songRow(SONGS[k], i + 1, `${a.s}|${g}`)).join('')}</ol></section>`).join('') : ''}
+    ${others.length ? shelf('a-o', '', 'Más de ' + G[a.g[0]].n.toLowerCase(), others.map(x => acard(x, a.g[0])).join(''), 'artists') : ''}
   </section>`
 }
 /* ---------- video ---------- */
@@ -848,16 +853,16 @@ document.addEventListener('click', e => {
   if (d.want) { toggleArt(d.want); syncWant(d.want); return }
   if (d.view) { st.view = d.view; save(); render(true); return }
   if (d.sort) { st.sort = d.sort; $('roster').innerHTML = vTable(); return }
-  if (d.playtbl) { const l = tblList().map(a => SONGS[`${a.s}:0`]); if (l.length) { play(l, 0, 'tabla'); openNP() } return }
+  if (d.playtbl) { const l = tblList().map(a => firstIn(a, st.genre)); if (l.length) { play(l, 0, 'tabla'); openNP() } return }
   if (d.copy) { navigator.clipboard.writeText(listTxt()).then(() => toast('Lista copiada'), () => toast('No se pudo copiar la lista')); return }
   if (d.print) { window.print(); return }
   if (d.playall) { const l = listSongs(); if (l.length) { play(l, 0, 'list'); openNP() } return }
-  if (d.playgenre) { const l = inGenre(d.playgenre).map(a => SONGS[`${a.s}:0`]); play(l, 0, 'g:' + d.playgenre); openNP(); return }
+  if (d.playgenre) { const l = inGenre(d.playgenre).map(a => firstIn(a, d.playgenre)); play(l, 0, 'g:' + d.playgenre); openNP(); return }
   if (d.play) {
     const x = SONGS[d.play]
     if (isNow(d.play)) { toggle(); return }
-    const sig = l => l.map(a => SONGS[`${a.s}:0`]), qq = d.q || ''
-    const q = qq.startsWith('g:') ? sig(catHits() || inGenre(qq.slice(2))) : qq === 'sig' ? sig(ARTISTS) : qq === 'tabla' ? sig(tblList()) : qq.startsWith('top:') ? (TOP[qq.slice(4)] || BY[qq.slice(4)].songs.map((_, i) => SONGS[`${qq.slice(4)}:${i}`])) : BY[qq] ? BY[qq].songs.map((_, i) => SONGS[`${qq}:${i}`]) : listSongs()
+    const sig = (l, g) => l.map(a => firstIn(a, g)), qq = d.q || '', [qa, qg] = qq.split('|')
+    const q = qq.startsWith('g:') ? sig(catHits() || inGenre(qq.slice(2)), qq.slice(2)) : qq === 'sig' ? sig(ARTISTS) : qq === 'tabla' ? sig(tblList(), st.genre) : qg && BY[qa] ? keysIn(BY[qa], qg).map(k => SONGS[k]) : qq.startsWith('top:') ? (TOP[qq.slice(4)] || BY[qq.slice(4)].songs.map((_, i) => SONGS[`${qq.slice(4)}:${i}`])) : BY[qq] ? BY[qq].songs.map((_, i) => SONGS[`${qq}:${i}`]) : listSongs()
     const i = Math.max(0, q.findIndex(y => y.key === d.play)); play(q, i, d.q); return
   }
 })
