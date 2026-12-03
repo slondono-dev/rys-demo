@@ -1144,3 +1144,5 @@ body.has-mini .toast { bottom: calc(var(--tab) + var(--safe-b) + 160px) }
   body.dock .tbl td, body.dock .tbl th { padding-left: 8px; padding-right: 8px }
   body.dock .tbl .ttag { display: none }
 }
+/* PC: más aire entre el buscador y las categorías (el campo sobresale de su caja, por eso el margen es mayor) */
+@media (min-width: 960px) { .home2 .gbar2 { margin-top: 34px } .home2 .gbar2 .gchips { gap: 10px } }
