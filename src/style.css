@@ -560,14 +560,14 @@ details[open] .chev { transform: rotate(90deg) }
 .aitem summary { padding: 12px 136px 12px 12px; align-items: flex-start }
 .aitem summary img { margin-top: 2px }
 .atxt b { font-size: 1.12rem }
-.open { display: inline-flex; align-items: center; gap: 2px; margin-top: 6px; font-style: normal; font-weight: 700; font-size: .88rem; color: var(--g3) }
+em.open { display: inline-flex; align-items: center; gap: 2px; margin-top: 6px; font-style: normal; font-weight: 700; font-size: .88rem; color: var(--g3) }
 .chev { position: static; width: 16px; height: 16px; color: var(--g3) } .chev svg { width: 16px; height: 16px }
 details[open] .chev { transform: rotate(90deg) }
 .aitem .want.sm { top: 16px; right: 12px; padding: 0 12px; min-height: 44px }
 .toast { bottom: auto; top: calc(66px + env(safe-area-inset-top, 0px)) }
 .tabs a { white-space: nowrap }
 @media (min-width: 960px) { .toast { top: 90px; bottom: auto } }
-.open { white-space: nowrap }
+em.open { white-space: nowrap }
 @media (max-width: 374px) { .stepper li:not(.cur) { font-size: 0 } .stepper li.cur { overflow: visible } .aitem summary { padding-right: 12px; padding-bottom: 64px } .aitem .want.sm { top: auto; bottom: 12px; left: 88px; right: auto } }
 html.big .stepper li:not(.cur) { font-size: 0 } html.big .stepper li.cur { overflow: visible }
 
@@ -887,23 +887,26 @@ body.has-mini .toast { bottom: calc(var(--tab) + var(--safe-b) + 160px) }
 .plist { margin-top: 16px }
 
 /* reproductor: canción o video, deslizar */
-.np-mode { align-self: center; display: inline-flex; padding: 4px; gap: 4px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid var(--line2); margin-bottom: 14px }
-.np-mode button { min-height: 40px; padding: 0 20px; border-radius: 999px; font-weight: 700; color: var(--tx2) }
-.np-mode button[aria-pressed="true"] { color: #1d1405; background: var(--brushed), var(--gold-metal) }
+/* selector Canción / Video: la píldora dorada se desliza entre las dos opciones */
+.np-mode { position: relative; align-self: center; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid var(--line2); margin-bottom: 14px; min-width: 240px }
+.np-thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px; background: var(--brushed), var(--gold-metal); box-shadow: 0 4px 14px rgba(0,0,0,.4); transition: transform .45s cubic-bezier(.32,.72,0,1) }
+.np.vid .np-thumb { transform: translateX(100%) }
+.np-mode button { position: relative; min-height: 40px; padding: 0 20px; border-radius: 999px; font-weight: 700; color: var(--tx2); transition: color .3s }
+.np-mode button[aria-pressed="true"] { color: #1d1405; background: none }
 .np-mode button:disabled { opacity: .35 }
-.np-art { display: flex; justify-content: center; touch-action: pan-y }
-.np-video { display: none; width: 100%; aspect-ratio: 16/9; border-radius: 16px; overflow: hidden; background: #000; position: relative }
-.np-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0 }
-.np.vid .np-photo, .np.vid .np-bar, .np.vid .np-time, .np.vid .np-note, .np.vid #pp, .np.vid .np-hint { display: none }
-.np.vid .np-video { display: block }
-.np-hint { text-align: center; color: var(--tx3); font-size: .82rem; margin: 10px 0 0 }
-@keyframes swL { from { transform: translateX(70px); opacity: 0 } to { transform: none; opacity: 1 } }
-@keyframes swR { from { transform: translateX(-70px); opacity: 0 } to { transform: none; opacity: 1 } }
-.np-art.sw-l { animation: swL .3s ease-out } .np-art.sw-r { animation: swR .3s ease-out }
-.np-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; margin: 16px 0 0; color: var(--tx3); font-size: .9rem }
-.np-links span { width: 100%; text-align: center }
-.np-links a { color: var(--g3); font-weight: 700; min-height: 36px; display: inline-flex; align-items: center; text-decoration: underline; text-underline-offset: 3px }
-@media (hover: hover) and (min-width: 960px) { .np-hint { display: none } }
+/* foto y video lado a lado; al cambiar de modo la franja se desliza */
+.np-art { overflow: hidden; margin: -16px -24px -36px; padding: 16px 24px 36px; touch-action: pan-y }
+.np-track { display: flex; gap: 48px; transition: transform .5s cubic-bezier(.32,.72,0,1) }
+.np.vid .np-track { transform: translateX(calc(-100% - 48px)) }
+.np-pane { flex: 0 0 100%; min-width: 0; display: flex; align-items: center; justify-content: center; transition: opacity .4s }
+.np:not(.vid) .np-pane + .np-pane, .np.vid .np-pane:first-child { opacity: .25 }
+.np-photo { will-change: transform }
+.np-video { width: 100%; aspect-ratio: 16/9; border-radius: 16px; overflow: hidden; background: #000; position: relative; box-shadow: 0 24px 50px rgba(0,0,0,.6) }
+.np-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .3s }
+.np-video.ready iframe { opacity: 1 }
+.np-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.7) }
+.np-spin { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 3px solid rgba(255,255,255,.25); border-top-color: var(--g3); animation: spin .8s linear infinite }
+.np-video.ready .np-spin { display: none }
 .alist2 { grid-template-columns: minmax(0, 1fr) }
 .aitem2 { min-width: 0 }
 .as-in .adesc { white-space: normal; overflow: visible; text-overflow: clip }
@@ -920,10 +923,81 @@ body.has-mini .toast { bottom: calc(var(--tab) + var(--safe-b) + 160px) }
 .gfold > summary .chev svg, .pcard summary .chev svg { transform: rotate(0deg) !important }
 .gfold[open] > summary .chev svg, .pcard details[open] > summary .chev svg { transform: rotate(90deg) !important }
 
-/* v9: solo catálogo; sin pestañas abajo en celular */
-@media (max-width: 959px) { :root { --tab: 0px } .tabs { display: none } }
 .np-wa { text-decoration: none; color: #1d1405; background: var(--brushed), var(--gold-metal); border: 0 }
 .np-wa svg { width: 22px; height: 22px }
 .acts { flex-wrap: wrap }
 .acts .btn { white-space: nowrap; flex: 0 1 auto }
 .binfo .acts { display: flex; flex-wrap: wrap; gap: 10px; grid-template-columns: none } .binfo .acts .btn { width: auto; min-width: 0 }
+
+/* ---------- v10 ---------- */
+/* deslizar entre pestañas: la vista se mueve con el dedo sin crear scroll lateral */
+#app { overflow-x: clip }
+
+/* X para borrar lo escrito en los buscadores */
+.search input { padding-right: 58px }
+.search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none }
+.search .sclear { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); z-index: 3; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: var(--tx); background: rgba(255,255,255,.1) }
+.search .sclear:active { background: rgba(255,255,255,.2) }
+.search .sclear svg { position: static; width: 18px; height: 18px; color: inherit; stroke-width: 2.4 }
+.search input:placeholder-shown + .sclear { display: none }
+
+/* artista: 3 canciones a la vista, el resto se despliega */
+.trow.xtra { display: none }
+.trow.xin { animation: rowIn .35s cubic-bezier(.2,.8,.2,1) both }
+@keyframes rowIn { from { opacity: 0; transform: translateY(-8px) } }
+.tmore { list-style: none; padding: 10px 0 0 }
+.tmore button { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line2); color: var(--g3); font-weight: 700 }
+.tmore .chev { position: static; width: 20px; height: 20px; display: grid; place-items: center; color: var(--g3) }
+.tmore .chev svg { width: 18px; height: 18px; transform: rotate(90deg); transition: transform .25s }
+.tmore button[aria-expanded="true"] .chev svg { transform: rotate(-90deg) }
+
+/* reproductor como panel que sube desde abajo: esquinas redondas, filo dorado y fondo oscurecido */
+.np { top: calc(env(safe-area-inset-top, 0px) + 10px); border-radius: 26px 26px 0 0; border: 1px solid rgba(236,218,142,.5); border-bottom: 0; overflow-x: hidden; overscroll-behavior: contain; transform: translate3d(0, 100%, 0); transition: transform .5s cubic-bezier(.32,.72,0,1); box-shadow: 0 -18px 50px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,240,200,.18) }
+.np.open { transform: none }
+.np-in { min-height: 100%; padding-top: 14px }
+.grab { top: -12px; width: 44px; margin-left: -22px; background: rgba(236,218,142,.6) }
+.np-scrim { position: fixed; inset: 0; z-index: 59; background: rgba(0,0,0,.62); opacity: 0; transition: opacity .45s ease }
+.np-scrim.on { opacity: 1 }
+.np-scrim[hidden] { display: none }
+/* el fondo borroso no se sale del panel (antes dejaba correr la pantalla hacia los lados) */
+.np-bg { inset: 0; overflow: hidden; filter: none; transform: none; background-size: 0 0; border-radius: inherit }
+.np-bg::before { content: ""; position: absolute; inset: -40px; background-image: inherit; background-size: cover; background-position: center; filter: blur(50px) saturate(1.1) brightness(.4); transform: scale(1.2) }
+
+/* en modo video la barra de tiempo y el play se recogen con suavidad */
+.np-prog { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .45s cubic-bezier(.32,.72,0,1), opacity .3s }
+.np-prog > div { min-height: 0; overflow: hidden }
+.np.vid .np-prog { grid-template-rows: 0fr; opacity: 0; pointer-events: none }
+
+/* plataformas como botones */
+.np-links { margin: 18px 0 0; text-align: center }
+.np-links p { margin: 0 0 10px; color: var(--tx3); font-size: .9rem; font-weight: 600 }
+.np-plat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+.plat { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 70px; padding: 8px 4px; border-radius: 16px; background: var(--glass); border: 1px solid var(--glass-b); box-shadow: var(--glass-hi); color: var(--tx); font-weight: 700; font-size: .92rem; text-decoration: none; transition: transform .12s, background-color .2s }
+.plat:active { transform: scale(.95) }
+.plat svg { width: 28px; height: 28px }
+.plat.yt svg { color: #ff4e45 } .plat.sp svg { color: #1ed760 } .plat.dz svg { color: #b56cff }
+@media (hover: hover) { .plat:hover { background-color: rgba(255,255,255,.08) } }
+
+@media (min-width: 960px) { .np-scrim { left: var(--side) } }
+@media (prefers-reduced-motion: reduce) { .np, .np-track, .np-thumb, .np-prog, .np-scrim { transition-duration: .01s } }
+
+/* reproductor: agregar el artista a mi lista (antes era "Cotizar") */
+.np-add { gap: 8px; min-height: 54px; padding: 0 24px; border: 1px solid transparent; color: #1d1405; background: var(--brushed), var(--gold-metal); font-weight: 700; font-size: 1.02rem; transition: transform .12s, background-color .25s, color .25s }
+.np-add svg { width: 22px; height: 22px; stroke-width: 2.4; flex: none }
+.np-add span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px }
+.np-add.on { color: var(--g4); background: rgba(236,218,142,.08); border-color: rgba(236,218,142,.5) }
+.np-add:active { transform: scale(.96) }
+
+/* mi lista: artistas plegados; la flecha despliega las canciones */
+.pcard .phead { display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 12px; min-height: 78px }
+.pname { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; border-radius: 12px }
+.pname span { min-width: 0 } .pname b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.2 }
+.pcard .rm { position: static; flex: none; width: 40px; height: 40px }
+.ptog { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--g3); border: 1px solid rgba(236,218,142,.35); background: rgba(236,218,142,.06) }
+.ptog svg { width: 20px; height: 20px; transform: rotate(90deg); transition: transform .2s ease }
+.pcard.open .ptog svg { transform: rotate(-90deg) }
+.pbody { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .2s ease }
+.pcard.open .pbody { grid-template-rows: 1fr }
+.pbody > div { min-height: 0; overflow: hidden }
+.pbody .top3 { margin: 0 10px 8px }
+.plist { gap: 10px }

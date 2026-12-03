@@ -26,7 +26,6 @@ const I = {
   chev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
   pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11A6.5 6.5 0 0 1 18.5 10C18.5 15 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/></svg>',
   wa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-2-2l.8-1-1-2z"/></svg>',
-  cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>',
   search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>'
 }
 
@@ -37,35 +36,27 @@ ARTISTS.forEach(a => {
   BY[a.s] = a; a.f = fold(a.n)
   a.songs.forEach((x, i) => { SONGS[`${a.s}:${i}`] = { ...x, key: `${a.s}:${i}`, a } })
 })
-const inGenre = g => ARTISTS.filter(a => a.g.includes(g))
+const inGenre = g => g === 'todos' ? ARTISTS : ARTISTS.filter(a => a.g.includes(g))
 const GENRES = Object.keys(G).filter(g => inGenre(g).length)
+// "Todos" solo existe en el catálogo; el armado del evento sigue usando los géneros reales
+const TODOS = { n: 'Todos', d: 'Todo el catálogo de RYS' }
+const gInfo = k => k === 'todos' ? TODOS : G[k]
+const CHIPS = ['todos', ...GENRES]
 const GORDER = GENRES
 const ALL = []
 Object.entries(MUNIS).forEach(([d, l]) => [...new Set(l.split('|'))].forEach(m => ALL.push({ m, d, f: fold(m) })))
 
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
-const st = { step: 0, big: store.get('big', false), genre: store.get('genre', null), q: '', events: store.get('events', null), cur: store.get('cur', null) }
-if (!Array.isArray(st.events)) {
-  // migración: la lista vieja pasa a ser el primer evento
-  const old = { place: store.get('place', null), type: store.get('type', null), sel: store.get('sel', null), arts: store.get('arts', []) }
-  st.events = old.place || old.arts.length ? [{ id: uid(), ...old, date: '' }] : []
+// un solo evento. Si quedó guardado en el formato de varios eventos, seguimos con el que estaba activo
+const evs = store.get('events', null)
+const ev0 = Array.isArray(evs) ? evs.find(e => e.id === store.get('cur', null)) || evs[0] || {} : null
+const keep = (k, d) => ev0 ? (ev0[k] ?? d) : store.get(k, d)
+const st = {
+  place: keep('place', null), type: keep('type', null), sel: keep('sel', null),
+  arts: keep('arts', []), step: 0, big: store.get('big', false), genre: store.get('genre', null), q: ''
 }
-st.events.forEach(e => { if (e.type && !TYPES[e.type]) { e.type = null; e.sel = null } e.arts = (e.arts || []).filter(s => BY[s]) })
-const curEv = () => st.events.find(e => e.id === st.cur)
-function useEvent(id) {
-  const e = st.events.find(x => x.id === id) || null
-  st.cur = e && e.id; st.place = e ? e.place : null; st.type = e ? e.type : null; st.sel = e ? e.sel : null; st.arts = e ? e.arts : []; st.date = e ? e.date || '' : ''
-}
-useEvent(curEv() ? st.cur : st.events[0] && st.events[0].id)
-const save = () => {
-  const e = curEv(); if (e) Object.assign(e, { place: st.place, type: st.type, sel: st.sel, arts: st.arts, date: st.date })
-  ;['events', 'cur', 'big', 'genre'].forEach(k => store.set(k, st[k]))
-}
-function newEvent() { const e = { id: uid(), place: null, type: null, sel: null, arts: [], date: '' }; st.events.push(e); useEvent(e.id); save(); return e }
-const ensureEvent = () => { if (!curEv()) newEvent() }
-const TN = { pueblo: 'Fiestas de', navidad: 'Alumbrado de', feria: 'Festival en', empresa: 'Evento de empresa en', privado: 'Celebración en' }
-const evName = (e = curEv()) => !e || !e.place ? 'Evento sin lugar' : e.type ? `${TN[e.type]} ${e.place.m}` : `Evento en ${e.place.m}`
-const evDate = (d, long) => d ? new Date(d + 'T12:00').toLocaleDateString('es-CO', long ? { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short', year: 'numeric' }) : 'Sin fecha'
+if (st.type && !TYPES[st.type]) { st.type = null; st.sel = null }
+st.arts = st.arts.filter(s => BY[s])
+const save = () => { ['place', 'type', 'sel', 'arts', 'big', 'genre'].forEach(k => store.set(k, st[k])); store.set('events', null) }
 
 // los perfiles regionales usan géneros amplios; los llevamos a los géneros que maneja RYS
 const MAP = { popular: ['popular'], tropical: ['tropical', 'cumbia', 'salsa', 'merengue'], parrandera: ['parrandera'], vallenato: ['vallenato'], urbano: ['reggaeton'] }
@@ -94,8 +85,8 @@ function toggleArt(s, quiet) {
   if (hasArt(s)) {
     st.arts = st.arts.filter(x => x !== s)
     if (!quiet) toast(`Quitamos a ${BY[s].n}`, () => { toggleArt(s, true); render(true) })
-  } else { ensureEvent(); st.arts.push(s); if (!quiet) toast(`${BY[s].n} quedó en su lista`) }
-  save(); updateCount()
+  } else { st.arts.push(s); if (!quiet) toast(`${BY[s].n} está en su lista`) }
+  save(); updateCount(); syncAdd()
 }
 
 /* ---------- UI bits ---------- */
@@ -132,16 +123,19 @@ const shelf = (id, eyebrow, title, body, cls = '', more = '') => `<section class
 const vcard = v => `<li class="vcard"><button data-video="${v.id}" aria-label="Ver video: ${esc(v.t)} de ${esc(v.a.n)}">
   <span class="vthumb"><img src="${thumb(v.id)}" alt="" loading="lazy"><span class="vplay">${I.play}</span></span>
   <b>${esc(v.t)}</b><span>${esc(v.a.n)} · Video</span></button></li>`
-function acard(a) {
+// g = la lista que suena al tocar play (por defecto, el género del artista; en "Todos", todo el catálogo)
+function acard(a, g = a.g[0]) {
   const x = SONGS[`${a.s}:0`], now = isNow(x.key)
   return `<li class="acard2 ${now ? 'now' : ''}" data-row="${x.key}">
     <div class="abox"><a class="aph" href="#/artista/${a.s}" aria-label="Ver a ${esc(a.n)}"><img src="${photo(a.s, 'm')}" alt="" loading="lazy" class="fade" onload="this.classList.add('ld')"></a>
-    <button class="aplay" data-play="${x.key}" data-q="g:${a.g[0]}" aria-label="Escuchar ${esc(x.t)} de ${esc(a.n)}"><span class="pi">${I.play}</span><span class="pa">${I.pause}</span></button></div>
+    <button class="aplay" data-play="${x.key}" data-q="g:${g}" aria-label="Escuchar ${esc(x.t)} de ${esc(a.n)}"><span class="pi">${I.play}</span><span class="pa">${I.pause}</span></button></div>
     <a class="acap" href="#/artista/${a.s}"><b>${esc(a.n)}</b><span>${esc(x.t)}</span></a>
   </li>`
 }
 const quick = list => `<ul class="quick-grid">${list.map(a => { const x = SONGS[`${a.s}:0`]; return `<li class="qrow ${isNow(x.key) ? 'now' : ''}" data-row="${x.key}"><button data-play="${x.key}" data-q="sig">
   <span class="art"><img src="${photo(a.s, 1)}" alt="" loading="lazy">${eq}</span><span class="txt"><b>${esc(x.t)}</b><span>${esc(a.n)}</span></span><span class="pbtn">${I.play}</span></button></li>` }).join('')}</ul>`
+// la X aparece sola cuando hay texto (CSS :placeholder-shown)
+const clearBtn = `<button class="sclear" type="button" aria-label="Borrar lo escrito">${I.x}</button>`
 function catHits() {
   const q = fold(st.q.trim())
   return q ? ARTISTS.filter(a => a.f.includes(q) || a.songs.some(x => fold(x.t).includes(q))) : null
@@ -150,19 +144,19 @@ function vFeed() {
   const hits = catHits(), g = st.genre
   if (hits) {
     if (!hits.length) return `<div class="nores glass"><h2>Sin resultados</h2><p>No encontramos "${esc(st.q)}". Pruebe con otro nombre o toque un género.</p></div>`
-    return `<div class="ghead"><h2>Resultados</h2><span class="gcount">${hits.length} ${hits.length === 1 ? 'artista' : 'artistas'}</span></div><ul class="agrid2">${hits.map(acard).join('')}</ul>`
+    return `<div class="ghead"><h2>Resultados</h2><span class="gcount">${hits.length} ${hits.length === 1 ? 'artista' : 'artistas'}</span></div><ul class="agrid2">${hits.map(a => acard(a)).join('')}</ul>`
   }
-  const l = inGenre(g)
-  return `<div class="ghead"><div><h2>${G[g].n}</h2><p class="gdesc">${esc(G[g].d)} · ${l.length} ${l.length === 1 ? 'artista' : 'artistas'}</p></div>
+  const l = inGenre(g), gi = gInfo(g)
+  return `<div class="ghead"><div><h2>${gi.n}</h2><p class="gdesc">${esc(gi.d)} · ${l.length} ${l.length === 1 ? 'artista' : 'artistas'}</p></div>
       <button class="btn ghost slim fit" data-playgenre="${g}">${I.play}Escuchar todo</button></div>
-    <ul class="agrid2">${l.map(acard).join('')}</ul>`
+    <ul class="agrid2">${l.map(a => acard(a, g)).join('')}</ul>`
 }
 function vCatalog(g) {
-  g = G[g] ? g : (G[st.genre] ? st.genre : GENRES[0]); st.genre = g; save()
+  g = gInfo(g) ? g : (gInfo(st.genre) ? st.genre : GENRES[0]); st.genre = g; save()
   return `<section class="catalog home2">
     <header class="hhead"><p class="eyebrow gold-text">Artistas en eventos RYS</p><h1 class="h xl">¿A quién tenemos?</h1></header>
-    <div class="search glass top-search">${I.search}<input id="aq" type="search" autocomplete="off" enterkeyhint="search" placeholder="Buscar artista o canción" aria-label="Buscar artista o canción" value="${esc(st.q)}"></div>
-    <nav class="gbar2" aria-label="Géneros"><div class="gchips">${GENRES.map(k => { const on = k === g && !st.q; return `<a href="#/g/${k}" class="gchip ${on ? 'on' : ''}" ${on ? 'aria-current="true"' : ''}>${G[k].n}</a>` }).join('')}</div></nav>
+    <div class="search glass top-search">${I.search}<input id="aq" type="search" autocomplete="off" enterkeyhint="search" placeholder="Buscar artista o canción" aria-label="Buscar artista o canción" value="${esc(st.q)}">${clearBtn}</div>
+    <nav class="gbar2" aria-label="Géneros"><div class="gchips">${CHIPS.map(k => { const on = k === g && !st.q; return `<a href="#/g/${k}" class="gchip ${on ? 'on' : ''}" ${on ? 'aria-current="true"' : ''}>${gInfo(k).n}</a>` }).join('')}</div></nav>
     <div id="roster">${vFeed()}</div>
   </section>`
 }
@@ -174,14 +168,13 @@ function stepper() {
 const QUICK = ['Segovia', 'Heliconia', 'Buriticá', 'Cañasgordas', 'Toledo', 'Girardota', 'Cisneros', 'Entrerríos']
 function vEvent() {
   if (st.step === 0) return `${stepper()}<h1 class="h">¿En qué municipio es el evento?</h1>
-    <div class="search glass">${I.search}<input id="q" type="search" inputmode="search" autocomplete="off" enterkeyhint="search" placeholder="Escriba el municipio" aria-label="Municipio"></div>
+    <div class="search glass">${I.search}<input id="q" type="search" inputmode="search" autocomplete="off" enterkeyhint="search" placeholder="Escriba el municipio" aria-label="Municipio">${clearBtn}</div>
     <ul class="results" id="res"></ul><p class="vh" id="resN" role="status"></p>
     ${st.place ? `<button class="pill last" data-m="${esc(st.place.m)}" data-d="${esc(st.place.d)}">${I.pin}<span>Seguir con <b>${esc(st.place.m)}</b></span></button>` : ''}
     <p class="label">Donde RYS ha hecho fiesta</p>
     <div class="quick">${QUICK.map(m => `<button class="pill" data-m="${m}" data-d="Antioquia">${m}<small>Antioquia</small></button>`).join('')}</div>`
   if (st.step === 1) {
     return `${stepper()}<div class="placecard glass">${I.pin}<div><b>${esc(st.place.m)}</b><span>${esc(st.place.d)}</span></div><button class="link" data-step="0">Cambiar</button></div>
-    <label class="datef glass">${I.cal}<span>Fecha del evento</span><input type="date" id="evdate" value="${esc(st.date || '')}"></label>
     <h1 class="h">¿Qué van a celebrar?</h1>
     <div class="options">${Object.entries(TYPES).map(([k, [n]]) => `<button class="option ${st.type === k ? 'on' : ''}" data-type="${k}"><b>${n}</b>${I.chev}</button>`).join('')}</div>`
   }
@@ -194,10 +187,17 @@ function vEvent() {
     <div class="sticky"><button class="btn primary" data-step="3" ${st.sel.length ? '' : 'disabled'}>${st.sel.length ? 'Siguiente: ver los artistas' : 'Escoja al menos un género'}</button></div>`
   const gs = byWeight(w).filter(g => st.sel.includes(g)), n = st.arts.length
   return `${stepper()}<h1 class="h">Los artistas para ${esc(st.place.m)}</h1>
-    ${gs.map((g, gi) => { const l = inGenre(g), k = l.filter(a => hasArt(a.s)).length; return `<details class="gfold glass" name="gf" ${gi === 0 ? 'open' : ''}>
-      <summary>${faces(l, 3)}<span class="gtxt"><b>${G[g].n}</b><span>${l.length} ${l.length === 1 ? 'artista' : 'artistas'}${k ? ` · <em>${k} en su lista</em>` : ''}</span></span><i class="chev" aria-hidden="true">${I.chev}</i></summary>
-      <ul class="alist2">${l.map(a => `<li class="aitem2 ${hasArt(a.s) ? 'on' : ''}"><button class="aopen" data-sheet="${a.s}" aria-label="Ver a ${esc(a.n)}"><img src="${photo(a.s, 1)}" alt="" loading="lazy"><span class="atxt"><b>${esc(a.n)}</b><em>Ver canciones</em></span></button>${wantBtn(a, 'sm')}</li>`).join('')}</ul>
-    </details>` }).join('')}
+    <p class="lead small">Toque un artista para oír sus 3 canciones más conocidas. Marque <b>Lo quiero</b> en los que le gustaría cotizar.</p>
+    ${gs.map(g => `<h2 class="sub">${G[g].n}<small>${G[g].d}</small></h2>
+    <ul class="alist">${inGenre(g).map(a => `<li class="aitem ${hasArt(a.s) ? 'on' : ''}">
+      <details>
+        <summary><img src="${photo(a.s, 1)}" alt="" loading="lazy"><span class="atxt"><b>${esc(a.n)}</b><span>${esc(a.songs[0].t)}</span><em class="open">Ver canciones<i class="chev" aria-hidden="true">${I.chev}</i></em></span></summary>
+        <p class="adesc">${esc(a.d)}</p>
+        <ol class="songs top3">${a.songs.map((_, i) => songRow(SONGS[`${a.s}:${i}`], i + 1)).join('')}</ol>
+        <a class="more" href="#/artista/${a.s}">Ver a ${esc(a.n)}${I.chev}</a>
+      </details>
+      ${wantBtn(a, 'sm')}
+    </li>`).join('')}</ul>`).join('')}
     <div class="sticky"><button class="btn primary" data-finish="1" ${n ? '' : 'disabled'}>${n ? `Ver mi lista · ${n} ${n === 1 ? 'artista' : 'artistas'}` : 'Marque al menos un artista'}</button></div>`
 }
 
@@ -227,12 +227,15 @@ async function loadTop(a) {
   if (location.hash === '#/artista/' + a.s) { const el = $('toplist'); if (el) el.innerHTML = topRows(a) }
 }
 const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-function topRows(a) {
-  const l = TOP[a.s] || a.songs.map((_, i) => SONGS[`${a.s}:${i}`])
-  return l.map((x, i) => `<li class="song trow ${isNow(x.key) ? 'now' : ''}" data-row="${x.key}"><button class="song-main" data-play="${x.key}" data-q="top:${a.s}" aria-label="Escuchar ${esc(x.t)}">
+// se ven las 3 principales; el resto se despliega con el botón
+let topOpen = ''
+function topRows(a, reveal) {
+  const l = TOP[a.s] || a.songs.map((_, i) => SONGS[`${a.s}:${i}`]), open = topOpen === a.s, extra = l.length - 3
+  return l.map((x, i) => `<li class="song trow ${isNow(x.key) ? 'now' : ''} ${i >= 3 ? (open ? (reveal ? 'xin' : '') : 'xtra') : ''}" data-row="${x.key}" ${i >= 3 && reveal ? `style="animation-delay:${(i - 3) * 40}ms"` : ''}><button class="song-main" data-play="${x.key}" data-q="top:${a.s}" aria-label="Escuchar ${esc(x.t)}">
     <span class="num">${i + 1}</span><span class="art"><img src="${cover(x.c, 160)}" alt="" loading="lazy">${eq}</span>
     <span class="txt"><b>${esc(x.t)}</b><span>${esc(x.al || a.n)}${x.dur ? ' · ' + mmss(x.dur) : ''}</span></span><span class="pbtn">${I.play}</span></button></li>`).join('')
     + (TOP[a.s] === undefined && a.dz ? '<li class="loading">Cargando más canciones…</li>' : '')
+    + (extra > 0 ? `<li class="tmore"><button data-topmore="${a.s}" aria-expanded="${open}">${open ? 'Ver menos' : `Ver ${extra} ${extra === 1 ? 'canción más' : 'canciones más'}`}<i class="chev" aria-hidden="true">${I.chev}</i></button></li>` : '')
 }
 function vArtist(s) {
   const a = BY[s]; if (!a) return vCatalog()
@@ -241,9 +244,10 @@ function vArtist(s) {
     <div class="banner"><img src="${photo(a.s)}" alt="" class="bg"><div class="bfade"></div>
       <div class="binfo"><img src="${photo(a.s, 'm')}" alt="Foto de ${esc(a.n)}" class="bpic">
         <div><p class="eyebrow">${a.g.map(g => G[g].n).join(' · ')}</p><h1>${esc(a.n)}</h1><p class="adesc big">${esc(a.d)}</p>
-        <div class="acts"><button class="btn primary slim" data-play="${a.s}:0" data-q="top:${a.s}">${I.play}<span>Escuchar</span></button><a class="btn wa-line slim" href="${waArtist(a)}" target="_blank" rel="noopener">${I.wa}Cotizar por WhatsApp</a></div></div></div></div>
+        <div class="acts"><button class="btn primary slim" data-play="${a.s}:0" data-q="top:${a.s}">${I.play}<span>Escuchar</span></button>${wantBtn(a, 'btn ghost slim')}</div>
+        <a class="btn wa-line slim" href="${waArtist(a)}" target="_blank" rel="noopener">${I.wa}Cotizar por WhatsApp</a></div></div></div>
     <section class="block"><h2 class="sub">Canciones populares</h2><ol class="songs top3" id="toplist">${topRows(a)}</ol></section>
-    ${others.length ? shelf('a-o', '', 'Más de ' + G[a.g[0]].n.toLowerCase(), others.map(acard).join(''), 'artists') : ''}
+    ${others.length ? shelf('a-o', '', 'Más de ' + G[a.g[0]].n.toLowerCase(), others.map(x => acard(x)).join(''), 'artists') : ''}
   </section>`
 }
 /* ---------- video ---------- */
@@ -265,59 +269,31 @@ function closeVideo() {
   if (vmOpener && document.contains(vmOpener)) vmOpener.focus({ preventScroll: true })
 }
 const RYS_WA = '573117410242' // WhatsApp público de Grupo RYS (Facebook)
-const evTxt = () => `${st.type ? TYPES[st.type][0].toLowerCase() : 'un evento'}${st.place ? ' en ' + st.place.m + ' (' + st.place.d + ')' : ''}${st.date ? ', el ' + evDate(st.date, 1) : ''}`
+const evTxt = () => `${st.type ? TYPES[st.type][0].toLowerCase() : 'un evento'}${st.place ? ' en ' + st.place.m + ' (' + st.place.d + ')' : ''}`
 function waLink() {
   const txt = `Hola RYS, quiero cotizar artistas para ${evTxt()}.\n\nMe gustaría:\n${picked().map(a => `• ${a.n} (${G[a.g[0]].n})`).join('\n')}`
   return `https://wa.me/${RYS_WA}?text=${encodeURIComponent(txt)}`
 }
-const waArtist = a => `https://wa.me/${RYS_WA}?text=${encodeURIComponent(`Hola RYS, quiero cotizar a ${a.n} para un evento.`)}`
-const evChips = () => st.events.length > 1 ? `<nav class="evchips" aria-label="Sus eventos">${st.events.map(e => `<button class="gchip ${e.id === st.cur ? 'on' : ''}" data-useev="${e.id}" ${e.id === st.cur ? 'aria-current="true"' : ''}>${esc(evName(e))}</button>`).join('')}</nav>` : ''
+const waArtist = a => `https://wa.me/${RYS_WA}?text=${encodeURIComponent(`Hola RYS, quiero cotizar a ${a.n} para ${evTxt()}.`)}`
+// Mi lista: cada artista arranca plegado; la flecha muestra sus canciones y el nombre lleva a su página
+const listOpen = new Set()
 function vList() {
-  const l = picked(), e = curEv(), title = e && e.place ? 'Lista de ' + evName(e) : 'Mi lista'
-  if (!l.length) return `${evChips()}<h1 class="h xl">${esc(title)}</h1><div class="empty glass"><svg class="note" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><p>Aquí quedan los artistas que quiera cotizar. Márquelos con <b>Lo quiero</b>.</p>
-    <a class="btn primary" href="#/eventos">Ver mis eventos</a><a class="btn ghost" href="#/">Ver los artistas</a></div>`
-  return `${evChips()}${e && e.date ? `<p class="eyebrow">${esc(evDate(e.date, 1))}</p>` : ''}
-  <h1 class="h xl">${esc(title)}</h1>
-  <button class="btn primary slim fit" data-playall="1">${I.play}Escuchar todo</button>
-  <ul class="plist">${l.map(a => `<li class="pcard glass"><details>
-    <summary class="phead"><img src="${photo(a.s, 1)}" alt=""><span><b>${esc(a.n)}</b><small>${esc(G[a.g[0]].n)}</small></span><i class="chev" aria-hidden="true">${I.chev}</i></summary>
-    <ol class="songs top3">${a.songs.map((_, i) => songRow(SONGS[`${a.s}:${i}`], i + 1)).join('')}</ol>
-    <a class="more" href="#/artista/${a.s}">Ver a ${esc(a.n)}${I.chev}</a></details>
-    <button class="rm" data-want="${a.s}" aria-label="Quitar a ${esc(a.n)}">${I.x}</button>
-  </li>`).join('')}</ul>
+  const l = picked()
+  if (!l.length) return `<h1 class="h xl">Mi lista</h1><div class="empty glass"><svg class="note" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><p>Aquí quedan los artistas que quiera cotizar. Márquelos con <b>Lo quiero</b>.</p>
+    <a class="btn primary" href="#/evento">Armar mi evento</a><a class="btn ghost" href="#/">Ver los artistas</a></div>`
+  return `<p class="eyebrow">${st.place ? esc(st.place.m) : 'Su evento'}${st.type ? ' · ' + TYPES[st.type][0] : ''}</p>
+  <h1 class="h xl">Mi lista</h1>
+  <button class="btn primary slim" data-playall="1">${I.play}Escuchar todo</button>
+  <ul class="plist">${l.map(a => { const open = listOpen.has(a.s); return `<li class="pcard glass ${open ? 'open' : ''}">
+    <div class="phead"><a class="pname" href="#/artista/${a.s}"><img src="${photo(a.s, 1)}" alt=""><span><b>${esc(a.n)}</b><small>${esc(G[a.g[0]].n)}</small></span></a>
+      <button class="rm" data-want="${a.s}" aria-label="Quitar a ${esc(a.n)}">${I.x}</button>
+      <button class="ptog" data-ptog="${a.s}" aria-expanded="${open}" aria-controls="pl-${a.s}" aria-label="Canciones de ${esc(a.n)}">${I.chev}</button></div>
+    <div class="pbody" id="pl-${a.s}"><div><ol class="songs top3">${a.songs.map((_, i) => songRow(SONGS[`${a.s}:${i}`], i + 1)).join('')}</ol></div></div>
+  </li>` }).join('')}</ul>
   <div class="endnote">
     <a class="btn wa" href="${waLink()}" target="_blank" rel="noopener">${I.wa}Cotizar por WhatsApp</a>
     <button class="btn ghost" data-edit="1">Agregar más artistas</button>
   </div>`
-}
-function vEvents() {
-  const l = st.events
-  const day = e => e.date ? `<span class="evday"><b>${new Date(e.date + 'T12:00').getDate()}</b><small>${new Date(e.date + 'T12:00').toLocaleDateString('es-CO', { month: 'short' }).replace('.', '')}</small></span>` : `<span class="evday none">${I.cal}</span>`
-  return `<header class="evhead"><h1 class="h xl">Mis eventos</h1>${l.length ? `<button class="btn primary slim fit" data-newev="1">${I.plus}Nuevo evento</button>` : ''}</header>
-  ${l.length ? `<ul class="evlist">${l.map(e => { const n = e.arts.length; return `<li class="evcard glass ${e.id === st.cur ? 'on' : ''}">
-    <button class="evmain" data-openev="${e.id}">${day(e)}<span class="evtxt"><b>${esc(evName(e))}</b><span>${esc(evDate(e.date))} · ${n} ${n === 1 ? 'artista' : 'artistas'}</span></span>${n ? faces(e.arts.map(s => BY[s]), 3) : ''}</button>
-    <div class="evacts"><button data-editev="${e.id}">Editar</button><button data-delev="${e.id}">Borrar</button></div>
-  </li>` }).join('')}</ul>` : `<div class="empty glass">${I.cal}<p>Registre cada evento con su lugar, su fecha y sus artistas.</p><button class="btn primary" data-newev="1">Crear mi primer evento</button></div>`}`
-}
-/* ---------- ficha de artista ---------- */
-let asOpener = null
-function sheetHtml(a) {
-  return `<button class="vm-x" id="asX">${I.x}Cerrar</button>
-    <div class="as-head"><img src="${photo(a.s, 'm')}" alt="Foto de ${esc(a.n)}"><div><p class="eyebrow">${a.g.map(g => G[g].n).join(' · ')}</p><h2 id="asT">${esc(a.n)}</h2></div></div>
-    <p class="adesc">${esc(a.d)}</p>
-    <ol class="songs top3">${a.songs.map((_, i) => songRow(SONGS[`${a.s}:${i}`], i + 1)).join('')}</ol>
-    <div class="as-acts">${wantBtn(a, 'btn primary')}<a class="btn ghost" href="#/artista/${a.s}" data-closeas="1">Ver más de ${esc(a.n)}</a></div>`
-}
-function openSheet(s) {
-  const a = BY[s]; if (!a) return
-  asOpener = document.activeElement; $('as').dataset.s = s; $('asIn').innerHTML = sheetHtml(a)
-  warmView($('asIn'), 3); $('as').hidden = false; document.body.classList.add('vm-open'); bg().forEach(e => e.inert = true)
-  requestAnimationFrame(() => { $('as').classList.add('open'); $('asX').focus({ preventScroll: true }) })
-}
-function closeSheet() {
-  $('as').classList.remove('open'); document.body.classList.remove('vm-open'); bg().forEach(e => e.inert = false)
-  setTimeout(() => { $('as').hidden = true }, 250)
-  if (asOpener && document.contains(asOpener)) asOpener.focus({ preventScroll: true })
 }
 
 /* ---------- router ---------- */
@@ -325,16 +301,17 @@ let route = '', lastTi = 0, lastTop = false
 function render(keepScroll) {
   const h = location.hash.replace(/^#\/?/, '')
   const [p, a] = h.split('/')
-  if (p === 'evento' || p === 'eventos' || p === 'lista') { history.replaceState(null, '', '#/'); return render() }
+  if (p === 'eventos') { history.replaceState(null, '', '#/evento'); return render() }
   if (p === 'evento') { st.step = Math.min(+(a || 0) || 0, st.place ? (st.type ? (st.sel && st.sel.length ? 3 : 2) : 1) : 0); if (+(a || 0) !== st.step) history.replaceState(null, '', '#/evento/' + st.step) }
-  if ((p === 'artista' && !BY[a]) || ((p === 'artistas' || p === 'g') && a && !G[a])) { history.replaceState(null, '', '#/'); return render() }
-  const tab = p === 'lista' ? 'lista' : p === 'evento' || p === 'eventos' ? 'evento' : 'home'
-  const ti = { home: 0, evento: 1, lista: 2 }[tab], top = !p || p === 'g' || p === 'eventos' || p === 'lista'
+  if ((p === 'artista' && !BY[a]) || ((p === 'artistas' || p === 'g') && a && !gInfo(a))) { history.replaceState(null, '', '#/'); return render() }
+  const tab = p === 'lista' ? 'lista' : p === 'evento' ? 'evento' : 'home'
+  const ti = { home: 0, evento: 1, lista: 2 }[tab], top = !p || p === 'g' || p === 'evento' || p === 'lista'
   const slide = top && lastTop && ti !== lastTi ? (ti > lastTi ? 'from-r' : 'from-l') : ''
   lastTi = ti; lastTop = top
   document.querySelectorAll('#tabs a').forEach(x => x.toggleAttribute('aria-current', x.dataset.tab === tab))
+  document.querySelector('#tabs [data-tab="evento"]').href = tabHash(1) // vuelve al paso en que iba
   if (p === 'g' && a) st.q = ''
-  const html = p === 'eventos' ? vEvents() : p === 'evento' ? vEvent() : p === 'artista' ? vArtist(a) : p === 'lista' ? vList() : vCatalog(p === 'g' || p === 'artistas' ? a : null)
+  const html = p === 'evento' ? vEvent() : p === 'artista' ? vArtist(a) : p === 'lista' ? vList() : vCatalog(p === 'g' || p === 'artistas' ? a : null)
   app.innerHTML = `<div class="view ${p || 'home'} ${h !== route ? (slide || 'enter') : ''}">${html}</div>`
   const sub = p === 'artista' || (p === 'evento' && st.step > 0)
   const isNew = h !== route
@@ -347,7 +324,6 @@ function render(keepScroll) {
   const aq = $('aq'); if (aq) aq.addEventListener('input', () => { st.q = aq.value; $('roster').innerHTML = vFeed(); document.querySelectorAll('.gchip').forEach(c => { const on = !st.q && c.getAttribute('href') === '#/g/' + st.genre; c.classList.toggle('on', on); c.toggleAttribute('aria-current', on) }) })
   if (p === 'artista') loadTop(BY[a])
   setTimeout(() => warmView(app, 4), 300)
-  const dt = $('evdate'); if (dt) dt.addEventListener('change', () => { st.date = dt.value; save() })
   if (p === 'evento' && st.step === 0) { const q = $('q'); q.addEventListener('input', search); q.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('res').querySelector('button'); if (b) b.click() } }) }
 }
 function search() {
@@ -370,24 +346,42 @@ function centerChip() { const on = document.querySelector('.gchip.on'), sc = on 
 const goStep = n => { location.hash = `#/evento/${n}` }
 $('back').onclick = () => {
   if (stack.length > 1) { history.back(); return }
-  if (location.hash.startsWith('#/evento/') && st.step > 0) { goStep(st.step - 1); return }
-  if (location.hash.startsWith('#/evento')) { location.hash = '#/eventos'; return }
+  if (location.hash.startsWith('#/evento') && st.step > 0) { goStep(st.step - 1); return }
   location.hash = location.hash.startsWith('#/artista/') ? '#/g/' + (BY[location.hash.split('/')[2]]?.g[0] || '') : '#/'
 }
 
 /* ---------- deslizar entre pestañas ---------- */
-const TABS = ['#/', '#/eventos', '#/lista']
-let tx = null, ty = 0
+// Artistas ⇄ Mi evento ⇄ Mi lista: la vista sigue el dedo y, al soltar, pasa a la pestaña vecina
+const TABS = ['#/', '#/evento', '#/lista']
+function tabHash(n) { return n === 1 ? '#/evento/' + st.step : TABS[n] }
+let sw = null
+const swipeable = t => ['home', 'g', 'evento', 'lista'].includes(document.body.dataset.page) && !t.closest('.row, .gchips, .rail, .gscroll, input, select, textarea')
 app.addEventListener('touchstart', e => {
-  const pg = document.body.dataset.page
-  tx = false && !e.target.closest('.row, .gchips, .evchips, input, .songs') && e.touches.length === 1 ? e.touches[0].clientX : null; ty = e.touches[0].clientY
+  sw = null
+  if (e.touches.length !== 1 || !swipeable(e.target)) return
+  const t = e.touches[0]; sw = { x: t.clientX, y: t.clientY, t: performance.now(), dx: 0, lock: '', v: app.querySelector('.view') }
 }, { passive: true })
-app.addEventListener('touchend', e => {
-  if (tx === null) return
-  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null
-  if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return
-  const n = lastTi + (dx < 0 ? 1 : -1); if (n >= 0 && n < TABS.length) location.hash = TABS[n]
-})
+app.addEventListener('touchmove', e => {
+  if (!sw || !sw.v) return
+  const t = e.touches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y
+  if (!sw.lock && Math.hypot(dx, dy) > 10) sw.lock = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y'
+  if (sw.lock !== 'x') return
+  const n = lastTi + (dx < 0 ? 1 : -1)
+  sw.dx = n < 0 || n >= TABS.length ? dx * .2 : dx // al final no hay más pestañas: solo cede un poco
+  sw.v.style.transition = 'none'; sw.v.style.animation = 'none'
+  sw.v.style.transform = `translate3d(${sw.dx}px,0,0)`; sw.v.style.opacity = 1 - Math.min(.45, Math.abs(sw.dx) / innerWidth)
+}, { passive: true })
+function swipeEnd() {
+  const s = sw; sw = null
+  if (!s || s.lock !== 'x' || !s.v) return
+  const { dx, v } = s, n = lastTi + (dx < 0 ? 1 : -1), fast = Math.abs(dx) > 40 && performance.now() - s.t < 260
+  const go = n >= 0 && n < TABS.length && (Math.abs(dx) > Math.min(110, innerWidth * .25) || fast)
+  v.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1), opacity .22s'
+  if (go) { v.style.transform = `translate3d(${dx < 0 ? -45 : 45}vw,0,0)`; v.style.opacity = '0'; setTimeout(() => { location.hash = tabHash(n) }, 150) }
+  else { v.style.transform = ''; v.style.opacity = '' }
+}
+app.addEventListener('touchend', swipeEnd)
+app.addEventListener('touchcancel', swipeEnd)
 
 /* ---------- player ---------- */
 let audio = $('audio')
@@ -412,7 +406,8 @@ function load(x) {
   const u = srcOf(x), pre = POOL.get(u)
   if (audio.src !== u) { audio.pause(); if (pre) { POOL.delete(u); audio = pre } else audio.src = u }
   try { audio.currentTime = 0 } catch { }
-  audio.play().catch(() => setPP(false))
+  if (npMode === 'vid') audio.pause() // en modo video suena el video, no el audio
+  else audio.play().catch(() => setPP(false))
   setTimeout(() => warm(player.queue[player.idx + 1]), 600)
   $('miniCover').src = photo(x.a.s, 1); $('miniT').textContent = x.t; $('miniA').textContent = x.a.n
   $('npPhoto').src = photo(x.a.s); $('npCover').src = cover(x.c, 400)
@@ -421,7 +416,9 @@ function load(x) {
   $('npY').textContent = ''
   const qs = encodeURIComponent(`${x.a.n} ${x.t}`)
   $('lkY').href = `https://www.youtube.com/results?search_query=${qs}`; $('lkS').href = `https://open.spotify.com/search/${qs}`; $('lkD').href = `https://www.deezer.com/search/${qs}`
-  const v = vidFor(x); $('mVid').disabled = !v; if (npMode === 'vid') { if (v) showVid(v); else setMode('song') }
+  const v = vidFor(x); $('mVid').disabled = !v
+  if (npMode === 'vid') { if (v) prepVid(v, true); else setMode('song') }
+  else if (v && !$('np').hidden) { clearTimeout(prepT); prepT = setTimeout(() => prepVid(v, false), 500) }
   $('npQ').textContent = player.queue.length > 1 ? `Canción ${player.idx + 1} de ${player.queue.length}` : 'Reproduciendo'
   syncAdd()
   $('mini').hidden = false; document.body.classList.add('has-mini')
@@ -437,25 +434,75 @@ function vidFor(x) {
   const vs = VIDS.filter(v => v.a === x.a), t = fold(x.t), v = vs.find(v => fold(v.t).includes(t) || t.includes(fold(v.t))) || vs[0]
   return v && { id: v.id, s: 0 }
 }
-let npMode = 'song'
-function showVid(v) { const f = $('npVf'); const src = `https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0&playsinline=1&modestbranding=1&start=${v.s || 0}`; if (f.src !== src) f.src = src }
+// El video se deja cargado (en pausa) mientras se oye la canción: al tocar "Video" arranca de una.
+// Le hablamos al reproductor de YouTube por mensajes (enablejsapi) para darle play o pausa.
+let npMode = 'song', vidKey = '', vidReady = false, vidWant = false, vidPing = 0, vidT = 0, prepT = 0, vidPlaying = false
+const ytSend = o => { const w = $('npVf').contentWindow; if (w && vidKey) w.postMessage(JSON.stringify(o), '*') }
+const ytCmd = (func, args = []) => ytSend({ event: 'command', func, args })
+function prepVid(v, play) {
+  const key = v.id + ':' + (v.s || 0)
+  vidWant = !!play
+  if (key === vidKey) { if (play && vidReady) ytCmd('playVideo'); return }
+  vidKey = key; vidReady = false; vidPlaying = false; clearInterval(vidPing); clearTimeout(vidT)
+  $('npVid').classList.remove('ready'); $('npPoster').src = thumb(v.id)
+  $('npVf').src = `https://www.youtube-nocookie.com/embed/${v.id}?enablejsapi=1&autoplay=${play ? 1 : 0}&rel=0&playsinline=1&modestbranding=1&start=${v.s || 0}&origin=${encodeURIComponent(location.origin)}`
+}
+function vidIsReady() {
+  if (vidReady) return
+  vidReady = true; clearInterval(vidPing); $('npVid').classList.add('ready')
+  if (vidWant && npMode === 'vid') ytCmd('playVideo')
+}
+$('npVf').addEventListener('load', () => {
+  if (!vidKey) return
+  let n = 0; clearInterval(vidPing)
+  vidPing = setInterval(() => { if (vidReady || ++n > 50) return clearInterval(vidPing); ytSend({ event: 'listening', id: 'np', channel: 'widget' }) }, 100)
+  clearTimeout(vidT); vidT = setTimeout(() => $('npVid').classList.add('ready'), 3000) // si YouTube no contesta, igual se muestra
+})
+window.addEventListener('message', e => {
+  if (e.source !== $('npVf').contentWindow) return
+  let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data } catch { return }
+  if (!d || !d.event) return
+  // estado del video (1 reproduciendo, 3 cargando, 2 pausa, 0 terminó) para que el botón de play/pausa lo refleje
+  const ps = d.event === 'onStateChange' ? d.info : d.info && d.info.playerState
+  if (typeof ps === 'number') {
+    vidPlaying = ps === 1 || ps === 3; if (npMode === 'vid') setPP(vidPlaying)
+    if (ps === 0 && npMode === 'vid' && player.queue.length > 1 && player.idx < player.queue.length - 1) step(1) // terminó: sigue el próximo video
+  }
+  if (d.event === 'onReady') vidIsReady()
+  else if (d.event === 'initialDelivery' || d.event === 'infoDelivery') setTimeout(vidIsReady, 250)
+})
 function setMode(m) {
+  if (m === npMode) return
   npMode = m; $('np').classList.toggle('vid', m === 'vid')
   $('mSong').setAttribute('aria-pressed', m === 'song'); $('mVid').setAttribute('aria-pressed', m === 'vid')
-  if (m === 'vid') { audio.pause(); const v = player.cur && vidFor(player.cur); if (v) showVid(v) } else $('npVf').src = 'about:blank'
+  if (m === 'vid') { audio.pause(); const v = player.cur && vidFor(player.cur); if (v) { prepVid(v, true); vidPlaying = true; setPP(true) } }
+  else { vidWant = false; vidPlaying = false; ytCmd('pauseVideo'); setPP(!audio.paused) }
 }
 $('mSong').onclick = () => { setMode('song'); if (player.cur && audio.paused) audio.play().catch(() => { }) }
 $('mVid').onclick = () => setMode('vid')
-function syncAdd() { if (!player.cur) return; const a = player.cur.a; $('npAdd').href = waArtist(a); $('npAdd').innerHTML = I.wa + 'Cotizar a ' + esc(a.n) }
+function syncAdd() {
+  if (!player.cur) return
+  const a = player.cur.a, on = hasArt(a.s), b = $('npAdd')
+  b.innerHTML = on ? `${I.check}<span>En mi lista</span>` : `${I.plus}<span>Agregar a mi lista</span>`
+  b.classList.toggle('on', on); b.setAttribute('aria-pressed', on)
+  b.setAttribute('aria-label', on ? `Quitar a ${a.n} de mi lista` : `Agregar a ${a.n} a mi lista`)
+}
 function play(queue, idx, src) { player.queue = queue; player.idx = idx; player.src = src; player.done = false; load(queue[idx]) }
 function step(d) { if (!player.queue.length) return; player.idx = (player.idx + d + player.queue.length) % player.queue.length; load(player.queue[player.idx]) }
-function toggle() { if (!player.cur) return; if (player.done) { player.done = false; return play(player.queue, 0, player.src) } audio.paused ? audio.play() : audio.pause() }
+function toggle() {
+  if (!player.cur) return
+  if (npMode === 'vid') { // en modo video el botón pausa o reanuda el video
+    vidPlaying = !vidPlaying; setPP(vidPlaying)
+    if (vidReady) ytCmd(vidPlaying ? 'playVideo' : 'pauseVideo'); else vidWant = vidPlaying
+    return
+  }
+  if (player.done) { player.done = false; return play(player.queue, 0, player.src) } audio.paused ? audio.play() : audio.pause() }
 function wire(el) {
   const on = (ev, f) => el.addEventListener(ev, e => { if (el === audio) f(e) })
-on('play', () => setPP(true))
+on('play', () => { if (npMode !== 'vid') setPP(true) })
 ;['waiting', 'loadstart'].forEach(ev => on(ev, () => document.body.classList.add('buffering')))
 ;['playing', 'pause', 'error'].forEach(ev => on(ev, () => document.body.classList.remove('buffering')))
-on('pause', () => setPP(false))
+on('pause', () => { if (npMode !== 'vid') setPP(false) })
 on('ended', () => {
   if (player.idx < player.queue.length - 1) return step(1)
   setPP(false); player.done = true
@@ -482,40 +529,78 @@ wire(audio)
 $('pp').onclick = toggle; $('miniPP').onclick = toggle
 $('prev').onclick = () => audio.currentTime > 3 ? (audio.currentTime = 0) : step(-1)
 $('next').onclick = () => step(1)
-let opener = null
+let opener = null, npT = 0
 const bg = () => [document.querySelector('.shell'), $('tabs'), $('mini')]
 function openNP() {
-  opener = document.activeElement; $('np').hidden = false; bg().forEach(e => e.inert = true)
-  requestAnimationFrame(() => { $('np').classList.add('open'); $('pp').focus({ preventScroll: true }) }); document.body.classList.add('np-open')
+  const np = $('np'), sc = $('npScrim')
+  opener = document.activeElement; clearTimeout(npT)
+  np.hidden = false; sc.hidden = false; np.scrollTop = 0; bg().forEach(e => e.inert = true)
+  np.style.transition = np.style.transform = sc.style.transition = sc.style.opacity = ''
+  void np.offsetHeight // el navegador registra el punto de partida (abajo) y así anima la subida completa
+  np.classList.add('open'); sc.classList.add('on'); document.body.classList.add('np-open')
+  $('pp').focus({ preventScroll: true })
+  const v = player.cur && vidFor(player.cur)
+  clearTimeout(prepT); if (v) prepT = setTimeout(() => { if (!np.hidden) prepVid(v, false) }, 600)
 }
 function closeNP() {
+  const np = $('np'), sc = $('npScrim')
   if (npMode === 'vid') setMode('song')
-  $('np').classList.remove('open'); document.body.classList.remove('np-open'); bg().forEach(e => e.inert = false)
-  setTimeout(() => { $('np').hidden = true }, 320)
+  np.style.transition = np.style.transform = sc.style.transition = sc.style.opacity = ''
+  np.classList.remove('open'); sc.classList.remove('on'); document.body.classList.remove('np-open'); bg().forEach(e => e.inert = false)
+  clearTimeout(npT); npT = setTimeout(() => { if (!np.classList.contains('open')) { np.hidden = true; sc.hidden = true } }, 520)
   if (opener && document.contains(opener)) opener.focus({ preventScroll: true }); else $('miniOpen').focus({ preventScroll: true })
 }
 let seeking = false
 $('seek').addEventListener('input', e => { seeking = true; audio.currentTime = +e.target.value })
 $('seek').addEventListener('change', () => { seeking = false })
-let sy = null
-let sx = null
-$('np').addEventListener('touchstart', e => { const t = e.touches[0]; sx = !e.target.closest('input, iframe') ? t.clientX : null; sy = $('np').scrollTop <= 0 && !e.target.closest('input') ? t.clientY : null }, { passive: true })
-$('np').addEventListener('touchend', e => {
-  const t = e.changedTouches[0], dx = sx === null ? 0 : t.clientX - sx, dy = sy === null ? 0 : t.clientY - sy
-  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.3) swipeSong(dx < 0 ? 1 : -1)
-  else if (dy > 110) closeNP()
-  sx = sy = null
-})
-function swipeSong(d) {
-  if (player.queue.length < 2) return
-  const ph = $('npArt'); ph.classList.remove('sw-l', 'sw-r'); void ph.offsetWidth; ph.classList.add(d > 0 ? 'sw-l' : 'sw-r')
-  step(d)
+// gestos en el reproductor: a los lados cambia de canción (la foto sigue el dedo); hacia abajo se cierra
+let nd = null
+$('np').addEventListener('touchstart', e => {
+  nd = null
+  if (e.touches.length !== 1 || e.target.closest('input, iframe')) return
+  const t = e.touches[0]; nd = { x: t.clientX, y: t.clientY, t: performance.now(), lock: '', top: $('np').scrollTop <= 0, dx: 0, dy: 0 }
+}, { passive: true })
+$('np').addEventListener('touchmove', e => {
+  if (!nd) return
+  const t = e.touches[0], dx = t.clientX - nd.x, dy = t.clientY - nd.y
+  if (!nd.lock && Math.hypot(dx, dy) > 10) nd.lock = Math.abs(dx) > Math.abs(dy) * 1.2 ? (npMode === 'song' ? 'x' : 'none') : dy > 0 && nd.top ? 'y' : 'none'
+  if (nd.lock === 'x') {
+    nd.dx = player.queue.length > 1 ? dx : dx * .2; const f = $('npFig')
+    f.style.transition = 'none'; f.style.transform = `translate3d(${nd.dx}px,0,0) rotate(${nd.dx / 45}deg)`; f.style.opacity = 1 - Math.min(.5, Math.abs(nd.dx) / 500)
+  } else if (nd.lock === 'y') {
+    nd.dy = Math.max(0, dy); const np = $('np'), sc = $('npScrim')
+    np.style.transition = 'none'; np.style.transform = `translate3d(0,${nd.dy}px,0)`
+    sc.style.transition = 'none'; sc.style.opacity = 1 - Math.min(1, nd.dy / innerHeight)
+  }
+}, { passive: true })
+function npEnd() {
+  const s = nd; nd = null
+  if (!s) return
+  const fast = performance.now() - s.t < 260
+  if (s.lock === 'x') {
+    if (player.queue.length > 1 && (Math.abs(s.dx) > 80 || (fast && Math.abs(s.dx) > 35))) swipeSong(s.dx < 0 ? 1 : -1)
+    else { const f = $('npFig'); f.style.transition = 'transform .3s cubic-bezier(.2,.8,.2,1), opacity .3s'; f.style.transform = f.style.opacity = '' }
+  } else if (s.lock === 'y') {
+    if (s.dy > 130 || (fast && s.dy > 45)) closeNP()
+    else { const np = $('np'), sc = $('npScrim'); np.style.transition = np.style.transform = sc.style.transition = sc.style.opacity = '' }
+  }
 }
-$('miniOpen').onclick = openNP; $('npClose').onclick = closeNP
+$('np').addEventListener('touchend', npEnd)
+$('np').addEventListener('touchcancel', npEnd)
+function swipeSong(d) {
+  const f = $('npFig'), w = f.offsetWidth + 80
+  f.style.transition = 'transform .2s ease-in, opacity .2s'; f.style.transform = `translate3d(${d > 0 ? -w : w}px,0,0) rotate(${d > 0 ? -5 : 5}deg)`; f.style.opacity = '0'
+  setTimeout(() => {
+    step(d)
+    f.style.transition = 'none'; f.style.transform = `translate3d(${d > 0 ? w * .5 : -w * .5}px,0,0)`; void f.offsetWidth
+    f.style.transition = 'transform .4s cubic-bezier(.2,.8,.2,1), opacity .3s'; f.style.transform = f.style.opacity = ''
+  }, 190)
+}
+$('miniOpen').onclick = openNP; $('npClose').onclick = closeNP; $('npScrim').onclick = closeNP
+$('npAdd').onclick = () => { if (!player.cur) return; toggleArt(player.cur.a.s); render(true) }
 $('miniX').onclick = () => { audio.pause(); $('mini').hidden = true; document.body.classList.remove('has-mini') }
 $('npA').onclick = () => closeNP()
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('as').hidden) return closeSheet(); if (e.key === 'Escape' && !$('vm').hidden) return closeVideo(); if (e.key === 'Escape' && !$('np').hidden) closeNP() })
-$('as').addEventListener('click', e => { if (e.target.id === 'as' || e.target.closest('#asX')) closeSheet() })
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('vm').hidden) return closeVideo(); if (e.key === 'Escape' && !$('np').hidden) closeNP() })
 $('vmX').onclick = closeVideo; $('vm').addEventListener('click', e => { if (e.target.id === 'vm') closeVideo() }); $('vmA').onclick = () => closeVideo()
 if ('mediaSession' in navigator) {
   navigator.mediaSession.setActionHandler('previoustrack', () => step(-1))
@@ -532,18 +617,20 @@ function warmView(root, n) { [...root.querySelectorAll('[data-play]')].slice(0, 
 document.addEventListener('click', e => {
   const v = e.target.closest('[data-video]'); if (v) { openVideo(v.dataset.video); return }
   const sc = e.target.closest('[data-scroll]'); if (sc) { const r = $(sc.dataset.scroll); if (r) r.scrollBy({ left: +sc.dataset.dir * r.clientWidth * .85, behavior: 'smooth' }); return }
-  const sh = e.target.closest('[data-sheet]'); if (sh) { openSheet(sh.dataset.sheet); return }
-  if (e.target.closest('[data-closeas]')) { closeSheet(); return }
-  const b = e.target.closest('button'); if (!b || b.disabled || !(app.contains(b) || $('as').contains(b))) return
+  const cl = e.target.closest('.sclear'); if (cl) { const i = cl.parentElement.querySelector('input'); i.value = ''; i.dispatchEvent(new Event('input')); i.focus(); return }
+  const b = e.target.closest('button'); if (!b || b.disabled || !app.contains(b)) return
   const d = b.dataset
-  if (d.newev) { newEvent(); goStep(0); return }
-  if (d.openev) { useEvent(d.openev); save(); updateCount(); location.hash = '#/lista'; return }
-  if (d.editev) { useEvent(d.editev); save(); updateCount(); goStep(st.place ? 1 : 0); return }
-  if (d.useev) { useEvent(d.useev); save(); updateCount(); render(true); return }
-  if (d.delev) {
-    const i = st.events.findIndex(x => x.id === d.delev), ev = st.events[i], wasCur = st.cur === ev.id
-    st.events.splice(i, 1); if (wasCur) useEvent(st.events[0] && st.events[0].id); save(); updateCount(); render(true)
-    toast(`Borramos ${evName(ev)}`, () => { st.events.splice(i, 0, ev); if (wasCur) useEvent(ev.id); save(); updateCount(); render(true) }); return
+  if (d.ptog) {
+    const li = b.closest('.pcard'), open = !listOpen.has(d.ptog)
+    open ? listOpen.add(d.ptog) : listOpen.delete(d.ptog)
+    li.classList.toggle('open', open); b.setAttribute('aria-expanded', open); if (open) warmView(li, 3)
+    return
+  }
+  if (d.topmore) {
+    const a = BY[d.topmore], wasOpen = topOpen === a.s; topOpen = wasOpen ? '' : a.s
+    $('toplist').innerHTML = topRows(a, !wasOpen)
+    if (wasOpen) { const h = $('toplist').getBoundingClientRect(); if (h.top < 70) window.scrollBy({ top: h.top - 90, behavior: 'smooth' }) }
+    return
   }
   if (d.m) {
     const changed = !st.place || st.place.m !== d.m || st.place.d !== d.d
@@ -557,7 +644,7 @@ document.addEventListener('click', e => {
   if (d.g) { st.sel = st.sel.includes(d.g) ? st.sel.filter(x => x !== d.g) : [...st.sel, d.g]; save(); render(true); return }
   if (d.edit) { goStep(st.place && st.type ? 3 : 0); return }
   if (d.finish) { save(); updateCount(); location.hash = '#/lista'; return }
-  if (d.want) { toggleArt(d.want); render(true); syncAdd(); if (!$('as').hidden) { $('asIn').innerHTML = sheetHtml(BY[$('as').dataset.s]); $('asIn').querySelector('[data-want]').focus({ preventScroll: true }) } return }
+  if (d.want) { toggleArt(d.want); render(true); return }
   if (d.playall) { const l = listSongs(); if (l.length) { play(l, 0, 'list'); openNP() } return }
   if (d.playgenre) { const l = inGenre(d.playgenre).map(a => SONGS[`${a.s}:0`]); play(l, 0, 'g:' + d.playgenre); openNP(); return }
   if (d.play) {
