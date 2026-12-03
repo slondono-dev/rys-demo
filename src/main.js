@@ -90,7 +90,7 @@ const picked = () => st.arts.map(s => BY[s]).filter(Boolean)
 const hasArt = s => st.arts.includes(s)
 const listSongs = () => picked().flatMap(a => a.songs.map((_, i) => SONGS[`${a.s}:${i}`]))
 // Marca "Lo quiero" en su sitio: redibujar la vista entera (más de 100 tarjetas con foto en el paso 4) traba el celular
-// y cierra lo que estaba abierto. En "Mi lista" sí se redibuja porque el artista sale de la lista.
+// y cierra lo que estaba abierto. En "Mis eventos" sí se redibuja porque el artista sale de la lista.
 function syncWant(s) {
   if (document.body.dataset.page === 'lista') return render(true)
   const t = document.createElement('div')
@@ -379,15 +379,34 @@ function closeVideo() {
   setTimeout(() => { $('vm').hidden = true; $('vmF').src = 'about:blank' }, 250)
   if (vmOpener && document.contains(vmOpener)) vmOpener.focus({ preventScroll: true })
 }
-// Mi lista: cada artista arranca plegado; la flecha muestra sus canciones y el nombre lleva a su página
+// Eventos que RYS ya hizo, con el cartel que llevó: [municipio, tipo (TYPES), 'año-mes', artistas]
+// shortcut: carteles de ejemplo en municipios donde RYS ha hecho fiesta; reemplazar por las programaciones reales antes de mostrarlo
+const PAST = [
+  ['Girardota', 'feria', '2026-10', 'jessi-uribe yeison-jimenez paola-jara andy-rivera fusion-perreo'],
+  ['Segovia', 'pueblo', '2026-08', 'jhonny-rivera el-andariego los-de-yolombo grupo-bananas yelsid'],
+  ['Cisneros', 'pueblo', '2026-07', 'luis-alberto-posada francisco-gomez dueto-revelacion grupo-gale golpe-a-golpe'],
+  ['Heliconia', 'pueblo', '2026-06', 'luisito-munoz francy dueto-buritica el-tropicombo'],
+  ['Toledo', 'pueblo', '2026-03', 'julian-daza alejo-urrea los-milindrinos el-combo-de-las-estrellas'],
+  ['Cañasgordas', 'pueblo', '2026-01', 'hernan-gomez jenny-lopez los-relicarios la-tipica-ra7 amaro'],
+  ['Entrerríos', 'navidad', '2025-12', 'uriel-henao los-visconti-de-colombia rancho-aparte hebert-vargas'],
+  ['Buriticá', 'navidad', '2025-12', 'los-golden-boys banda-fiesta las-alondras alzate pasabordo']
+].map(([m, t, d, s]) => ({ m, t: TYPES[t][0], d: new Date(d + '-15'), arts: s.split(' ').filter(x => BY[x]) }))
+const mon = (d, o) => d.toLocaleDateString('es-CO', o).replace('.', '')
+// cada card: las fotos del cartel en franjas, fecha dorada, municipio y los artistas (cada uno lleva a su página); el play suena el cartel
+const revCard = (e, i) => `<li class="rev">
+  <div class="rev-art">${e.arts.map(s => `<img src="${photo(s, 'm')}" alt="" loading="lazy">`).join('')}
+    <span class="rev-date"><small>${mon(e.d, { month: 'short' })}</small><b>${e.d.getFullYear()}</b></span>
+    <button class="rev-play" data-playev="${i}" aria-label="Escuchar el cartel de ${esc(e.m)}">${I.play}</button></div>
+  <div class="rev-body"><p class="eyebrow gold-text">${esc(e.t)} · ${mon(e.d, { month: 'long' })}</p><h3>${esc(e.m)}</h3>
+    <ul class="rev-arts">${e.arts.map(s => `<li><a href="#/artista/${s}">${esc(BY[s].n)}</a></li>`).join('')}</ul></div>
+</li>`
+// Mis eventos: arriba el de la persona (su lista; cada artista arranca plegado y la flecha muestra sus canciones), abajo los de RYS
 const listOpen = new Set()
 function vList() {
   const l = picked()
-  if (!l.length) return `<h1 class="h xl">Mi lista</h1><div class="empty glass"><svg class="note" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><p>Aquí quedan los artistas que quiera cotizar. Márquelos con <b>Lo quiero</b>.</p>
+  const mine = !l.length ? `<div class="empty glass"><svg class="note" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><p>Aquí quedan los artistas que quiera cotizar. Márquelos con <b>Lo quiero</b>.</p>
     <a class="btn primary" href="#/evento">Armar mi evento</a><a class="btn ghost" href="#/">Ver los artistas</a></div>`
-  return `<p class="eyebrow">${st.place ? esc(st.place.m) : 'Su evento'}${st.type ? ' · ' + TYPES[st.type][0] : ''}</p>
-  <h1 class="h xl">Mi lista</h1>
-  <button class="btn primary slim" data-playall="1">${I.play}Escuchar todo</button>
+    : `<button class="btn primary slim" data-playall="1">${I.play}Escuchar todo</button>
   <ul class="plist">${l.map(a => { const open = listOpen.has(a.s); return `<li class="pcard glass ${open ? 'open' : ''}">
     <div class="phead"><a class="pname" href="#/artista/${a.s}"><img src="${photo(a.s, 1)}" alt=""><span><b>${esc(a.n)}</b><small>${esc(G[a.g[0]].n)}</small></span></a>
       <button class="rm" data-want="${a.s}" aria-label="Quitar a ${esc(a.n)}">${I.x}</button>
@@ -397,6 +416,11 @@ function vList() {
   <div class="endnote">
     <button class="btn ghost" data-edit="1">Agregar más artistas</button>
   </div>`
+  return `<h1 class="h xl">Mis eventos</h1>
+  <h2 class="sub">Su evento${st.place ? `<small>${esc(st.place.m)}${st.type ? ' · ' + TYPES[st.type][0] : ''}</small>` : ''}</h2>
+  ${mine}
+  <h2 class="sub">Eventos que RYS ya hizo</h2>
+  <ul class="revs">${PAST.map(revCard).join('')}</ul>`
 }
 
 /* ---------- router ---------- */
@@ -457,7 +481,7 @@ $('back').onclick = () => {
 }
 
 /* ---------- deslizar entre pestañas ---------- */
-// Artistas ⇄ Mi evento ⇄ Mi lista: la vista sigue el dedo y, al soltar, pasa a la pestaña vecina
+// Artistas ⇄ Mi evento ⇄ Mis eventos: la vista sigue el dedo y, al soltar, pasa a la pestaña vecina
 const TABS = ['#/', '#/evento', '#/lista']
 function tabHash(n) { return n === 1 ? '#/evento/' + st.step : TABS[n] }
 let sw = null
@@ -893,6 +917,7 @@ document.addEventListener('click', e => {
   if (d.sort) { st.sort = d.sort; $('roster').innerHTML = vTable(); return }
   if (d.playtbl) { const l = tblList().map(a => firstIn(a, st.genre)); if (l.length) { play(l, 0, 'tabla'); openNP() } return }
   if (d.playall) { const l = listSongs(); if (l.length) { play(l, 0, 'list'); openNP() } return }
+  if (d.playev) { play(PAST[+d.playev].arts.map(s => SONGS[`${s}:0`]), 0, 'ev'); openNP(); return }
   if (d.playgenre) { const l = inGenre(d.playgenre).map(a => firstIn(a, d.playgenre)); play(l, 0, 'g:' + d.playgenre); openNP(); return }
   if (d.play) {
     const x = SONGS[d.play]

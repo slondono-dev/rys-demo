@@ -1166,3 +1166,23 @@ body[data-page="artista"]:not(.scrolled) .top { background: transparent }
 body[data-page="artista"]:not(.scrolled) .top::after { opacity: 0 }
 .banner { overflow: visible }
 @media (min-width: 960px) { .amb { left: var(--side) } }
+/* mis eventos: cards de los eventos que RYS ya hizo, con las fotos del cartel en franjas */
+.revs { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 18px }
+.rev { position: relative; border-radius: 22px; overflow: hidden; background: #0d0c0a; box-shadow: 0 0 0 1px rgba(212,174,87,.18), 0 24px 50px -24px rgba(0,0,0,.9) }
+.rev-art { position: relative; display: flex; gap: 2px; height: 200px; background: #0d0c0a }
+.rev-art img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; object-position: 50% 18%; filter: saturate(.9) brightness(.92) }
+.rev-art::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.25), transparent 30%, transparent 50%, #0d0c0a) }
+.rev-date { position: absolute; z-index: 1; top: 12px; left: 12px; display: grid; place-content: center; text-align: center; width: 62px; height: 58px; border-radius: 14px; line-height: 1; color: #1d1405; background: var(--brushed), var(--gold-metal); box-shadow: 0 1px 0 rgba(255,245,210,.6) inset, 0 8px 20px rgba(0,0,0,.5) }
+.rev-date small { font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em }
+.rev-date b { font-size: 1.15rem; margin-top: 3px }
+.rev-play { position: absolute; z-index: 1; right: 14px; bottom: 14px; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; color: #1d1405; background: var(--brushed), var(--gold-metal); box-shadow: 0 1px 0 rgba(255,245,210,.7) inset, 0 8px 20px rgba(0,0,0,.6) }
+.rev-play svg { width: 24px; height: 24px }
+.rev-play:active { transform: scale(.94) }
+.rev-body { position: relative; padding: 0 18px 18px; margin-top: -10px }
+.rev-body .eyebrow { font-size: .74rem }
+.rev-body h3 { margin: 2px 0 12px; font-family: var(--serif); font-weight: 600; font-size: 2.1rem; line-height: 1 }
+.rev-arts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px }
+.rev-arts a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line2); background: rgba(255,255,255,.04); color: var(--tx2); font-size: .88rem; font-weight: 600 }
+@media (hover: hover) { .rev-arts a:hover { border-color: rgba(236,218,142,.5); color: var(--tx) } }
+/* su lista no se aprieta cuando el reproductor está acoplado a la derecha */
+@media (min-width: 1200px) { .plist { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) } }
