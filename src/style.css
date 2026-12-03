@@ -1198,7 +1198,7 @@ body { font-weight: 500 }
 @media (min-width: 960px) { .h.xl { font-size: 2.7rem } .binfo h1 { font-size: 3.2rem } }
 /* fondo del artista: mancha de color suave (más difuminada y con borde redondeado), sin que se note el cuadro de la foto */
 .amb { -webkit-mask-image: radial-gradient(120% 95% at 30% 0%, #000 35%, transparent 85%); mask-image: radial-gradient(120% 95% at 30% 0%, #000 35%, transparent 85%) }
-.amb::before { inset: -200px; background-size: 100% 100%; filter: blur(110px) saturate(1.5) brightness(.62) }
+.amb::before { inset: 0; filter: saturate(1.4) brightness(.62) } /* óvalos de color armados en main.js (ambient): sin desenfoque */
 /* tabla: el encabezado ya no trae filtros (los de arriba sirven para las dos vistas) */
 .tbl thead th > button.tsort { margin-bottom: 0 }
 /* agregar a mi lista: solo el ícono (+ o ✓) en un círculo, en tarjetas, tabla, ficha y reproductor */
@@ -1211,3 +1211,5 @@ body { font-weight: 500 }
 /* eventos reales: solo se sabe el año de algunos */
 .rev-date { width: auto; height: auto; padding: 8px 12px }
 .rev-date b { margin: 0 }
+/* sombra de la foto del artista: corta y pegada al círculo (la larga oscurecía un recuadro sobre fondos claros) */
+.bpic { box-shadow: 0 0 0 2px rgba(236,218,142,.55), 0 14px 34px -8px rgba(0,0,0,.55) }

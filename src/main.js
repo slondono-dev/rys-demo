@@ -458,9 +458,25 @@ function render(keepScroll) {
   if (p === 'artista') loadTop(BY[a])
   if (p === 'evento' && st.step === 0) { const q = $('q'); q.addEventListener('input', search); q.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('res').querySelector('button'); if (b) b.click() } }) }
 }
-// ficha del artista como en YouTube Music: su foto difuminada pinta toda la parte de arriba (también detrás de "Volver")
-// y pasa a la portada de la canción del artista que esté sonando
-const ambient = u => { $('amb').style.backgroundImage = `url("${u}")` }
+// ficha del artista como en YouTube Music: los colores de su foto (o de la portada que suena) pintan toda la parte de arriba,
+// también detrás de "Volver". Solo se toman colores (arriba a la izquierda, arriba a la derecha y el promedio) y se pintan como
+// óvalos difusos: estirar la imagen, aunque sea reducida, dejaba formas cuadradas detrás de la foto
+let ambU = ''
+function ambient(u) {
+  ambU = u
+  const img = new Image(); img.crossOrigin = 'anonymous'
+  img.onload = () => {
+    if (ambU !== u) return // llegó tarde: ya se pidió otra imagen
+    try {
+      const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 2
+      x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, 2, 2)
+      const d = x.getImageData(0, 0, 2, 2).data, rgb = i => `rgb(${d[i]},${d[i + 1]},${d[i + 2]})` // 0 arriba izq., 4 arriba der.
+      const avg = `rgb(${[0, 1, 2].map(k => Math.round((d[k] + d[4 + k] + d[8 + k] + d[12 + k]) / 4))})`
+      $('amb').style.backgroundImage = `radial-gradient(75% 95% at 0% 0%, ${rgb(0)}, transparent 75%), radial-gradient(75% 95% at 100% 0%, ${rgb(4)}, transparent 75%), linear-gradient(${avg}, ${avg})`
+    } catch { } // sin permiso para leer la imagen: se queda el fondo anterior
+  }
+  img.src = u
+}
 addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 8), { passive: true })
 function search() {
   const q = fold($('q').value.trim()), r = $('res')
