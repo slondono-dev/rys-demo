@@ -1092,9 +1092,6 @@ body { display: block } .shell { min-width: 0 }
   .vtog { display: inline-grid; grid-template-columns: 1fr 1fr; margin: 0; padding: 4px; border-radius: 999px; border: 1px solid var(--line2); background: rgba(255,255,255,.05) }
   .vtog button { min-height: 38px; padding: 0 20px; border-radius: 999px; color: var(--tx2); font-weight: 700 }
   .vtog button[aria-pressed="true"] { color: #1d1405; background: var(--brushed), var(--gold-metal) }
-  .tbl-mode .top-search, .tbl-mode .gdd { display: none }
-  .tbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 22px 0 12px; color: var(--tx3); font-weight: 600 }
-  .tbar .btn.fit { width: auto; flex: none; margin: 0; padding: 0 22px }
   #tcount { white-space: nowrap }
   .tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .98rem }
   .tbl thead th { position: sticky; top: calc(54px + env(safe-area-inset-top, 0px)); z-index: 5; padding: 10px 12px; text-align: left; vertical-align: bottom; background: #0b0a08; border-bottom: 1px solid var(--line2); color: var(--tx2); font-weight: 700 }
@@ -1204,3 +1201,5 @@ body { font-weight: 500; font-feature-settings: "ss01", "cv11" }
 /* fondo del artista: mancha de color suave (más difuminada y con borde redondeado), sin que se note el cuadro de la foto */
 .amb { -webkit-mask-image: radial-gradient(120% 95% at 30% 0%, #000 35%, transparent 85%); mask-image: radial-gradient(120% 95% at 30% 0%, #000 35%, transparent 85%) }
 .amb::before { inset: -200px; background-size: 100% 100%; filter: blur(110px) saturate(1.5) brightness(.62) }
+/* tabla: el encabezado ya no trae filtros (los de arriba sirven para las dos vistas) */
+.tbl thead th > button.tsort { margin-bottom: 0 }

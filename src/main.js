@@ -180,7 +180,7 @@ function gPick(g) {
 function vCatalog(g) {
   g = gInfo(g) ? g : (gInfo(st.genre) ? st.genre : GENRES[0]); st.genre = g; save()
   const tbl = st.view === 'tabla' && DESK.matches
-  return `<section class="catalog home2 ${tbl ? 'tbl-mode' : ''}">
+  return `<section class="catalog home2">
     <header class="hhead"><p class="eyebrow gold-text">Artistas en eventos RYS</p><h1 class="h xl">¿A quién tenemos?</h1></header>
     <div class="search glass top-search">${I.search}<input id="aq" type="search" autocomplete="off" enterkeyhint="search" placeholder="Buscar artista o canción" aria-label="Buscar artista o canción" value="${esc(st.q)}">${clearBtn}</div>
     <div class="gtools">${gPick(g)}
@@ -206,17 +206,16 @@ function trows(l) {
 }
 function vTable() {
   const l = tblList(), srt = k => st.sort === k ? 'ascending' : 'none'
-  return `<div class="tbar"><span id="tcount">${tcount(l.length)}</span><button class="btn ghost slim fit" data-playtbl="1">${I.play}Escuchar todo</button></div>
+  // mismo encabezado que en tarjetas: el buscador y el género de arriba filtran la tabla, así cambiar de vista no mueve nada
+  return `<div class="ghead"><h2 class="vh">${gInfo(st.genre).n}</h2><button class="btn ghost slim fit" data-playtbl="1">${I.play}Escuchar todo</button><span class="gcount" id="tcount">${tcount(l.length)}</span></div>
   <table class="tbl"><thead><tr>
     <th class="c-play"><span class="vh">Escuchar</span></th>
-    <th aria-sort="${srt('n')}"><button class="tsort" data-sort="n">Artista</button><input id="tq" type="search" autocomplete="off" placeholder="Filtrar artista o canción" aria-label="Filtrar artista o canción" value="${esc(st.q)}"></th>
-    <th aria-sort="${srt('g')}"><button class="tsort" data-sort="g">Género</button><select id="tg" aria-label="Filtrar por género">${CHIPS.map(k => `<option value="${k}" ${k === st.genre ? 'selected' : ''}>${gInfo(k).n}</option>`).join('')}</select></th>
+    <th aria-sort="${srt('n')}"><button class="tsort" data-sort="n">Artista</button></th>
+    <th aria-sort="${srt('g')}"><button class="tsort" data-sort="g">Género</button></th>
     <th>Canción más conocida</th><th class="c-want"><span class="vh">Lo quiero</span></th>
   </tr></thead><tbody id="tbody">${trows(l)}</tbody></table>`
 }
 function tblUpd() { const l = tblList(); $('tbody').innerHTML = trows(l); $('tcount').textContent = tcount(l.length) }
-// los filtros de la tabla se escuchan aquí (delegados) para que sobrevivan a cada redibujo
-document.addEventListener('input', e => { if (e.target.id === 'tq') { st.q = e.target.value; tblUpd() } })
 function gOpen() {
   const b = $('gbtn'), l = $('glist'); if (!b || !l.hidden) return
   l.hidden = false; b.setAttribute('aria-expanded', 'true')
@@ -256,10 +255,6 @@ document.addEventListener('keydown', e => {
   else return
   e.preventDefault(); e.stopPropagation()
 }, true)
-document.addEventListener('change', e => {
-  if (e.target.id !== 'tg') return
-  st.genre = e.target.value; save(); history.replaceState(null, '', '#/g/' + st.genre); route = 'g/' + st.genre; tblUpd()
-})
 DESK.addEventListener('change', () => { if (st.view === 'tabla' && !location.hash.startsWith('#/artista')) render(true) })
 
 const STEPS = ['Lugar', 'Evento', 'Géneros', 'Artistas']
@@ -449,7 +444,7 @@ function render(keepScroll) {
     if (!keepScroll) window.scrollTo(0, 0); route = h
     const h1 = app.querySelector('h1'); if (h1) { h1.tabIndex = -1; if (navs > 0) h1.focus({ preventScroll: true }); document.title = h1.textContent.replace(/\s+/g, ' ').trim() + ' · RYS Eventos' }
   }
-  const aq = $('aq'); if (aq) aq.addEventListener('input', () => { st.q = aq.value; $('roster').innerHTML = vFeed() })
+  const aq = $('aq'); if (aq) aq.addEventListener('input', () => { st.q = aq.value; $('tbody') ? tblUpd() : ($('roster').innerHTML = vFeed()) })
   if (p === 'artista') loadTop(BY[a])
   if (p === 'evento' && st.step === 0) { const q = $('q'); q.addEventListener('input', search); q.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('res').querySelector('button'); if (b) b.click() } }) }
 }
@@ -864,12 +859,12 @@ document.querySelector('.mini-bar').addEventListener('click', e => {
   const r = e.currentTarget.getBoundingClientRect(); audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * audio.duration
 })
 PC.addEventListener('change', () => { closeLyr(); if ($('np').classList.contains('open')) closeNP() })
-function focusSearch() { const i = $('tq') || $('aq'); if (i && i.offsetParent) { i.focus(); i.select() } }
+function focusSearch() { const i = $('aq'); if (i && i.offsetParent) { i.focus(); i.select() } }
 document.addEventListener('keydown', e => {
   const tg = e.target instanceof Element ? e.target : document.body
   if (e.ctrlKey || e.metaKey || e.altKey || tg.closest('input, textarea, select, [contenteditable="true"]')) return
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key
-  if (k === '/') { e.preventDefault(); if ($('aq') || $('tq')) focusSearch(); else { location.hash = '#/'; setTimeout(focusSearch, 80) } return }
+  if (k === '/') { e.preventDefault(); if ($('aq')) focusSearch(); else { location.hash = '#/'; setTimeout(focusSearch, 80) } return }
   if (!player.cur) return
   if (k === ' ' && !tg.closest('button, a, summary')) { e.preventDefault(); toggle() }
   else if (k === 'ArrowRight') { e.preventDefault(); step(1) }
