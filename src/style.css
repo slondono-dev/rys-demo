@@ -1208,3 +1208,6 @@ body { font-weight: 500 }
 .wsp { width: calc(46px + 8px) }
 .np-add { width: 56px; height: 56px; min-height: 56px; padding: 0; justify-content: center; border-radius: 50% }
 #miniAdd { width: 40px; padding: 0; justify-content: center; border-radius: 50% }
+/* eventos reales: solo se sabe el año de algunos */
+.rev-date { width: auto; height: auto; padding: 8px 12px }
+.rev-date b { margin: 0 }

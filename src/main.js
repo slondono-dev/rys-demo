@@ -375,25 +375,34 @@ function closeVideo() {
   setTimeout(() => { $('vm').hidden = true; $('vmF').src = 'about:blank' }, 250)
   if (vmOpener && document.contains(vmOpener)) vmOpener.focus({ preventScroll: true })
 }
-// Eventos que RYS ya hizo, con el cartel que llevó: [municipio, tipo (TYPES), 'año-mes', artistas]
-// shortcut: carteles de ejemplo en municipios donde RYS ha hecho fiesta; reemplazar por las programaciones reales antes de mostrarlo
+// Eventos reales de RYS, tal como los dice el catálogo («Se presentó con RYS en…»): [evento, lugar, año, artistas].
+// Sin suposiciones: cada artista va solo en el evento que nombra su descripción; el lugar y el año, solo si ella los dice.
 const PAST = [
-  ['Girardota', 'feria', '2026-10', 'jessi-uribe yeison-jimenez paola-jara andy-rivera fusion-perreo'],
-  ['Segovia', 'pueblo', '2026-08', 'jhonny-rivera el-andariego los-de-yolombo grupo-bananas yelsid'],
-  ['Cisneros', 'pueblo', '2026-07', 'luis-alberto-posada francisco-gomez dueto-revelacion grupo-gale golpe-a-golpe'],
-  ['Heliconia', 'pueblo', '2026-06', 'luisito-munoz francy dueto-buritica el-tropicombo'],
-  ['Toledo', 'pueblo', '2026-03', 'julian-daza alejo-urrea los-milindrinos el-combo-de-las-estrellas'],
-  ['Cañasgordas', 'pueblo', '2026-01', 'hernan-gomez jenny-lopez los-relicarios la-tipica-ra7 amaro'],
-  ['Entrerríos', 'navidad', '2025-12', 'uriel-henao los-visconti-de-colombia rancho-aparte hebert-vargas'],
-  ['Buriticá', 'navidad', '2025-12', 'los-golden-boys banda-fiesta las-alondras alzate pasabordo']
-].map(([m, t, d, s]) => ({ m, t: TYPES[t][0], d: new Date(d + '-15'), arts: s.split(' ').filter(x => BY[x]) }))
-const mon = (d, o) => d.toLocaleDateString('es-CO', o).replace('.', '')
-// cada card: las fotos del cartel en franjas, fecha dorada, municipio y los artistas (cada uno lleva a su página); el play suena el cartel
+  ['Concierto de Alborada', 'Sincelejo', 0, 'carlos-vives peter-manjarres luifer-cuello farid-ortiz rafa-perez maelo-ruiz alfredo-de-la-fe los-corraleros-de-majagual henry-fiol'],
+  ['Fiestas de Girardota', '', 0, 'paola-jara pasabordo jean-carlos-centeno fernando-gonzalez-y-el-combo-que-nota herencia-de-timbiqui los-milagrosos-de-san-pedro'],
+  ['Fiestas del Paisaje', 'Entrerríos', 0, 'alejo-urrea los-relicarios grupo-gale golpe-a-golpe los-golden-boys chelo-ramirez'],
+  ['Fiestas Patronales de San Joaquín', '', 0, 'son-de-orilla elvis-magno mayito-rivera camilo-y-julian'],
+  ['Fiestas del Río Pocuné', 'Segovia', 0, 'alex-manga junior-santiago rancho-aparte blessed-man'],
+  ['Fiestas de Unión Panamericana', 'Chocó', 0, 'andy-montanez willy-garcia hansel-camacho'],
+  ['Fiestas de Reyes', 'Buriticá', 0, 'luis-miguel-fuentes los-caballeros-de-la-cantina los-hermanos-aicardi'],
+  ['Fiestas de la Papa', 'La Unión', 0, 'jorge-celedon francy el-combo-de-las-estrellas'],
+  ['Fiestas Patronales de Las Ánimas', 'Chocó', 0, 'alex-martinez javier-vasquez alex-pichi'],
+  ['Fiestas del Yarumo', '', 2025, 'jenny-lopez las-alondras grupo-bananas'],
+  ['30 años de El Tropicombo', 'Teatro Metropolitano', 0, 'juan-carlos-coronel charlie-cardona'],
+  ['Fiestas del Yarumo', '', 2026, 'yelsid luis-alberto-posada'],
+  ['Fiestas de Segovia', '', 0, 'sergio-vargas'],
+  ['Fiestas de Buriticá', '', 0, 'luis-mateus'],
+  ['Fiestas de Reyes', '', 2026, 'los-despechados'],
+  ['Fiesta del Campesino', 'Toledo', 0, 'uriel-henao'],
+  ['Homenaje al Campesino', 'Guadalupe', 0, 'yeison-jimenez'],
+  ['Fiestas del Retorno', 'Heliconia', 0, 'camilo-y-julian']
+].map(([n, p, y, s]) => ({ n, p, y, arts: s.split(' ').filter(x => BY[x]) }))
+// cada card: hasta 5 fotos del cartel en franjas, el año (si se sabe), lugar, evento y todos sus artistas (cada uno lleva a su página); el play suena el cartel
 const revCard = (e, i) => `<li class="rev">
-  <div class="rev-art">${e.arts.map(s => `<img src="${photo(s, 'm')}" alt="" loading="lazy">`).join('')}
-    <span class="rev-date"><small>${mon(e.d, { month: 'short' })}</small><b>${e.d.getFullYear()}</b></span>
-    <button class="rev-play" data-playev="${i}" aria-label="Escuchar el cartel de ${esc(e.m)}">${I.play}</button></div>
-  <div class="rev-body"><p class="eyebrow gold-text">${esc(e.t)} · ${mon(e.d, { month: 'long' })}</p><h3>${esc(e.m)}</h3>
+  <div class="rev-art">${e.arts.slice(0, 5).map(s => `<img src="${photo(s, 'm')}" alt="" loading="lazy">`).join('')}
+    ${e.y ? `<span class="rev-date"><b>${e.y}</b></span>` : ''}
+    <button class="rev-play" data-playev="${i}" aria-label="Escuchar el cartel de ${esc(e.n)}">${I.play}</button></div>
+  <div class="rev-body">${e.p ? `<p class="eyebrow gold-text">${esc(e.p)}</p>` : ''}<h3>${esc(e.n)}</h3>
     <ul class="rev-arts">${e.arts.map(s => `<li><a href="#/artista/${s}">${esc(BY[s].n)}</a></li>`).join('')}</ul></div>
 </li>`
 // Mis eventos: arriba el de la persona (su lista; cada artista arranca plegado y la flecha muestra sus canciones), abajo los de RYS
