@@ -171,16 +171,12 @@ function vFeed() {
       <button class="btn ghost slim fit" data-playgenre="${g}">${I.play}Escuchar todo</button></div>
     <ul class="agrid2">${l.map(a => acard(a, g)).join('')}</ul>`
 }
-// Desplegable de género propio (listbox accesible): fotos de tres artistas, descripción y cuántos hay en cada género
-const gAv = (l, n) => `<span class="gav" aria-hidden="true">${l.slice(0, n).map(a => `<img src="${photo(a.s, 1)}" alt="" loading="lazy">`).join('')}</span>`
+// Desplegable de género propio (listbox accesible): solo los nombres
 function gPick(g) {
-  const gi = gInfo(g)
-  const opt = k => { const l = inGenre(k), on = k === g
-    return `<li role="option" id="go-${k}" data-gk="${k}" aria-selected="${on}" class="gopt${on ? ' on act' : ''}">${gAv(l, 3)}
-      <span class="gtx"><b>${gInfo(k).n}</b><small>${esc(gInfo(k).d)}</small></span><span class="gnum" aria-label="${l.length} artistas">${l.length}</span><span class="gok">${on ? I.check : ''}</span></li>` }
+  const opt = k => `<li role="option" id="go-${k}" data-gk="${k}" aria-selected="${k === g}" class="gopt${k === g ? ' on act' : ''}"><b>${gInfo(k).n}</b></li>`
   return `<div class="gdd" id="gdd">
-    <button type="button" class="gbtn" id="gbtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="glist">${gAv(inGenre(g), 3)}
-      <span class="gtx"><small>Género</small><b>${gi.n}</b></span><span class="gch">${I.chev}</span></button>
+    <button type="button" class="gbtn" id="gbtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="glist">
+      <span class="gtx"><small>Género</small><b>${gInfo(g).n}</b></span><span class="gch">${I.chev}</span></button>
     <ul class="glist" id="glist" role="listbox" tabindex="-1" aria-label="Elegir género" aria-activedescendant="go-${g}" hidden>${CHIPS.map(opt).join('')}</ul></div>`
 }
 function vCatalog(g) {
