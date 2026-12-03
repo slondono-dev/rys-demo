@@ -163,6 +163,9 @@ function vCatalog(g) {
 }
 
 const STEPS = ['Lugar', 'Evento', 'Géneros', 'Artistas']
+// géneros que la persona plegó en el paso 4 (se conservan al marcar "Lo quiero", que vuelve a dibujar la vista)
+const gClosed = new Set()
+document.addEventListener('toggle', e => { const g = e.target.dataset && e.target.dataset.gs; if (g) e.target.open ? gClosed.delete(g) : gClosed.add(g) }, true)
 function stepper() {
   return `<ol class="stepper" aria-label="Paso ${st.step + 1} de ${STEPS.length}">${STEPS.map((s, i) => `<li class="${i < st.step ? 'done' : i === st.step ? 'cur' : ''}" ${i === st.step ? 'aria-current="step"' : ''}>${i < st.step ? `<button data-step="${i}">${i + 1}. ${s}</button>` : `${i + 1}. ${s}`}</li>`).join('')}</ol>`
 }
@@ -189,16 +192,17 @@ function vEvent() {
   const gs = byWeight(w).filter(g => st.sel.includes(g)), n = st.arts.length
   return `${stepper()}<h1 class="h">Los artistas para ${esc(st.place.m)}</h1>
     <p class="lead small">Toque un artista para oír sus 3 canciones más conocidas. Marque <b>Lo quiero</b> en los que le gustaría cotizar.</p>
-    ${gs.map(g => `<h2 class="sub">${G[g].n}<small>${G[g].d}</small></h2>
-    <ul class="alist">${inGenre(g).map(a => `<li class="aitem ${hasArt(a.s) ? 'on' : ''}">
+    ${gs.map(g => { const l = inGenre(g), on = l.filter(a => hasArt(a.s)).length; return `<details class="gsec" data-gs="${g}" ${gClosed.has(g) ? '' : 'open'}>
+    <summary><h2 class="sub">${G[g].n}<small>${G[g].d} · ${l.length} ${l.length === 1 ? 'artista' : 'artistas'}${on ? ` · <b>${on} en su lista</b>` : ''}</small></h2><i class="chev" aria-hidden="true">${I.chev}</i></summary>
+    <ul class="alist">${l.map(a => `<li class="aitem ${hasArt(a.s) ? 'on' : ''}">
       <details>
-        <summary><img src="${photo(a.s, 1)}" alt="" loading="lazy"><span class="atxt"><b>${esc(a.n)}</b><span>${esc(a.songs[0].t)}</span><em class="open">${a.songs[0].p ? 'Ver canciones' : 'Ver videos'}<i class="chev" aria-hidden="true">${I.chev}</i></em></span></summary>
+        <summary><img src="${photo(a.s, 1)}" alt="" loading="lazy"><span class="atxt"><i class="wsp" aria-hidden="true"></i><b>${esc(a.n)}</b><span>${esc(a.songs[0].t)}</span><em class="open">${a.songs[0].p ? 'Ver canciones' : 'Ver videos'}<i class="chev" aria-hidden="true">${I.chev}</i></em></span></summary>
         <p class="adesc">${esc(a.d)}</p>
         <ol class="songs top3">${a.songs.map((_, i) => songRow(SONGS[`${a.s}:${i}`], i + 1)).join('')}</ol>
         <a class="more" href="#/artista/${a.s}">Ver a ${esc(a.n)}${I.chev}</a>
       </details>
       ${wantBtn(a, 'sm')}
-    </li>`).join('')}</ul>`).join('')}
+    </li>`).join('')}</ul></details>` }).join('')}
     <div class="sticky"><button class="btn primary" data-finish="1" ${n ? '' : 'disabled'}>${n ? `Ver mi lista · ${n} ${n === 1 ? 'artista' : 'artistas'}` : 'Marque al menos un artista'}</button></div>`
 }
 
@@ -397,6 +401,9 @@ function warm(x) {
 }
 const warmKey = k => warm(SONGS[k])
 const player = { queue: [], idx: 0, cur: null }
+// la foto anterior nunca se queda mientras baja la nueva (en 4G tarda): se oculta y aparece al cargar
+function pic(el, u) { if (el.getAttribute('src') !== u) { el.classList.remove('ld'); el.src = u } }
+;['npPhoto', 'miniCover'].forEach(id => { $(id).classList.add('fade'); $(id).onload = () => $(id).classList.add('ld') })
 function setPP(playing) {
   $('pp').innerHTML = playing ? I.pause : I.play; $('miniPP').innerHTML = playing ? I.pause : I.play
   $('pp').setAttribute('aria-label', playing ? 'Pausar' : 'Reproducir'); $('miniPP').setAttribute('aria-label', playing ? 'Pausar' : 'Reproducir')
@@ -411,9 +418,10 @@ function load(x) {
   }
   if (npMode === 'vid' || !x.p) audio.pause() // en modo video suena el video, no el audio (trova y humor solo tiene video)
   else audio.play().catch(() => setPP(false))
-  setTimeout(() => warm(player.queue[player.idx + 1]), 600)
-  $('miniCover').src = photo(x.a.s, 1); $('miniT').textContent = x.t; $('miniA').textContent = x.a.n
-  $('npPhoto').src = photo(x.a.s); $('npCover').src = cover(x.c, 400)
+  setTimeout(() => { const n = player.queue[player.idx + 1]; warm(n); if (n) new Image().src = photo(n.a.s) }, 600)
+  pic($('miniCover'), photo(x.a.s, 1)); $('miniT').textContent = x.t; $('miniA').textContent = x.a.n
+  pic($('npPhoto'), photo(x.a.s)); $('npCover').src = cover(x.c, 400)
+  $('npLyr').hidden = !x.p; if (!$('lyr').hidden) x.p ? fillLyr() : closeLyr()
   $('npBg').style.backgroundImage = `url(${cover(x.c, 300)})`
   $('npT').textContent = x.t; $('npA').textContent = x.a.n; $('npA').href = `#/artista/${x.a.s}`
   $('npY').textContent = ''
@@ -423,7 +431,6 @@ function load(x) {
   if (!x.p && npMode !== 'vid') { if ($('np').hidden) openNP(); setMode('vid') }
   else if (npMode === 'vid') { if (v) prepVid(v, true); else setMode('song') }
   else if (v && !$('np').hidden) { clearTimeout(prepT); prepT = setTimeout(() => prepVid(v, false), 500) }
-  $('npQ').textContent = player.queue.length > 1 ? `Canción ${player.idx + 1} de ${player.queue.length}` : 'Reproduciendo'
   syncAdd()
   $('mini').hidden = false; document.body.classList.add('has-mini')
   document.querySelectorAll('[data-row]').forEach(r => r.classList.toggle('now', r.dataset.row === x.key))
@@ -478,13 +485,76 @@ window.addEventListener('message', e => {
 })
 function setMode(m) {
   if (m === npMode) return
-  npMode = m; $('np').classList.toggle('vid', m === 'vid')
+  npMode = m; $('np').classList.toggle('vid', m === 'vid'); if (m === 'vid') closeLyr()
   $('mSong').setAttribute('aria-pressed', m === 'song'); $('mVid').setAttribute('aria-pressed', m === 'vid')
   if (m === 'vid') { audio.pause(); const v = player.cur && vidFor(player.cur); if (v) { prepVid(v, true); vidPlaying = true; setPP(true) } }
   else { vidWant = false; vidPlaying = false; ytCmd('pauseVideo'); setPP(!audio.paused) }
 }
 $('mSong').onclick = () => { setMode('song'); if (player.cur && audio.paused) audio.play().catch(() => { }) }
 $('mVid').onclick = () => setMode('vid')
+/* ---------- letra (panel lateral que sigue la canción) ---------- */
+// LRCLIB: gratis, sin clave, con tiempos por línea. Imitadores y tributos cantan las del original.
+const LYR = {}
+const lrc = s => (s || '').split('\n').map(l => /^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/.exec(l.trim())).filter(Boolean).map(m => [+m[1] * 60 + +m[2], m[3]])
+// Apple no dice desde qué segundo es su fragmento de 30 s; casi siempre es el coro: arrancamos en la primera línea que se repite
+function guessOff(s) {
+  const n = {}; s.forEach(([, t]) => { if (t) n[t] = (n[t] || 0) + 1 })
+  const c = s.find(([, t]) => n[t] > 1)
+  return Math.max(0, (c ? c[0] : 30) - 1)
+}
+async function lyrics(x) {
+  if (x.key in LYR) return LYR[x.key]
+  const q = `artist_name=${encodeURIComponent(x.a.n.replace(/^(yo me llamo|tributo a)\s+/i, ''))}&track_name=${encodeURIComponent(x.t)}`
+  let d = null
+  try {
+    const r = await fetch(`https://lrclib.net/api/get?${q}`)
+    if (r.ok) d = await r.json()
+    if (!d || !(d.syncedLyrics || d.plainLyrics)) {
+      const l = await (await fetch(`https://lrclib.net/api/search?${q}`)).json()
+      d = l.find(y => y.syncedLyrics) || l.find(y => y.plainLyrics) || null
+    }
+  } catch { return null } // sin red: no se guarda, se reintenta al volver a abrir
+  const s = d && lrc(d.syncedLyrics)
+  return (LYR[x.key] = s && s.length ? { s, off: guessOff(s) } : { p: (d && d.plainLyrics) || '' })
+}
+let lyrCur = -1
+async function fillLyr() {
+  const x = player.cur, b = $('lyrB'); if (!x) return
+  $('lyrT').textContent = x.t; $('lyrA').textContent = x.a.n; $('lyrN').textContent = ''; lyrCur = -1
+  b.innerHTML = '<p class="lyr-msg">Buscando la letra…</p>'
+  const L = await lyrics(x)
+  if (player.cur !== x) return // cambió de canción mientras buscaba
+  if (L === null) b.innerHTML = '<p class="lyr-msg">No pudimos traer la letra. Revise su conexión.</p>'
+  else if (L.s) {
+    b.innerHTML = L.s.map(([, t], i) => `<button class="lyr-l" data-i="${i}">${esc(t) || '♪'}</button>`).join('')
+    $('lyrN').textContent = '¿Va corrida? Toque la línea que está sonando.'
+    syncLyr()
+  } else b.innerHTML = L.p ? `<p class="lyr-plain">${esc(L.p)}</p>` : '<p class="lyr-msg">No encontramos la letra de esta canción.</p>'
+}
+function syncLyr() {
+  const L = player.cur && LYR[player.cur.key]
+  if ($('lyr').hidden || !L || !L.s) return
+  const t = audio.currentTime + L.off; let i = -1
+  while (i + 1 < L.s.length && L.s[i + 1][0] <= t) i++
+  if (i === lyrCur) return
+  lyrCur = i
+  $('lyrB').querySelectorAll('.lyr-l').forEach((p, k) => { p.classList.toggle('on', k === i); p.classList.toggle('past', k < i) })
+  const el = $('lyrB').children[Math.max(0, i)]; if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+}
+function openLyr() {
+  $('lyr').hidden = false; requestAnimationFrame(() => $('lyr').classList.add('open')); fillLyr(); $('lyrX').focus({ preventScroll: true })
+}
+function closeLyr() {
+  if ($('lyr').hidden) return
+  $('lyr').classList.remove('open'); setTimeout(() => { if (!$('lyr').classList.contains('open')) $('lyr').hidden = true }, 320)
+  if (!$('np').hidden) $('npLyr').focus({ preventScroll: true })
+}
+$('npLyr').onclick = openLyr; $('lyrX').onclick = closeLyr
+// tocar la línea que suena ajusta el arranque de esa canción (se recuerda mientras dure la visita)
+$('lyrB').addEventListener('click', e => {
+  const p = e.target.closest('.lyr-l'), L = player.cur && LYR[player.cur.key]; if (!p || !L || !L.s) return
+  L.off = L.s[+p.dataset.i][0] - audio.currentTime; lyrCur = -1; syncLyr()
+})
 function syncAdd() {
   if (!player.cur) return
   const a = player.cur.a, on = hasArt(a.s), b = $('npAdd')
@@ -512,7 +582,7 @@ on('pause', () => { if (npMode !== 'vid') setPP(false) })
 on('ended', () => {
   if (player.idx < player.queue.length - 1) return step(1)
   setPP(false); player.done = true
-  if (player.queue.length > 1) { $('npQ').textContent = 'Terminó la lista'; toast('Terminó la lista. Toque ▶ para oírla de nuevo.') }
+  if (player.queue.length > 1) { toast('Terminó la lista. Toque ▶ para oírla de nuevo.') }
 })
 on('playing', () => { fails = 0 })
 on('error', () => {
@@ -523,6 +593,7 @@ on('error', () => {
   toast('Esta canción no cargó. Pasamos a la siguiente.'); setTimeout(() => step(1), 1200)
 })
 on('timeupdate', () => {
+  syncLyr()
   const d = audio.duration || 30, p = Math.min(100, audio.currentTime / d * 100)
   $('miniProg').style.width = p + '%'; $('npProg').style.width = p + '%'
   $('npCur').textContent = fmt(audio.currentTime); $('npDur').textContent = '−' + fmt(Math.max(0, d - audio.currentTime))
@@ -549,6 +620,7 @@ function openNP() {
   clearTimeout(prepT); if (v) prepT = setTimeout(() => { if (!np.hidden && npMode !== 'vid') prepVid(v, false) }, 600)
 }
 function closeNP() {
+  closeLyr()
   const np = $('np'), sc = $('npScrim')
   if (npMode === 'vid') setMode('song')
   np.style.transition = np.style.transform = sc.style.transition = sc.style.opacity = ''
@@ -606,7 +678,7 @@ $('miniOpen').onclick = openNP; $('npClose').onclick = closeNP; $('npScrim').onc
 $('npAdd').onclick = () => { if (!player.cur) return; toggleArt(player.cur.a.s); render(true) }
 $('miniX').onclick = () => { audio.pause(); $('mini').hidden = true; document.body.classList.remove('has-mini') }
 $('npA').onclick = () => closeNP()
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('vm').hidden) return closeVideo(); if (e.key === 'Escape' && !$('np').hidden) closeNP() })
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('vm').hidden) return closeVideo(); if (e.key === 'Escape' && !$('lyr').hidden) return closeLyr(); if (e.key === 'Escape' && !$('np').hidden) closeNP() })
 $('vmX').onclick = closeVideo; $('vm').addEventListener('click', e => { if (e.target.id === 'vm') closeVideo() }); $('vmA').onclick = () => closeVideo()
 if ('mediaSession' in navigator) {
   navigator.mediaSession.setActionHandler('previoustrack', () => step(-1))

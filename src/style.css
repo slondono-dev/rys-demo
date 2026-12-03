@@ -236,7 +236,6 @@ body:not(.is-playing) .eq i { animation-play-state: paused }
 .np-in { position: relative; max-width: 520px; margin: 0 auto; min-height: 100%; padding: calc(env(safe-area-inset-top, 0px) + 8px) 24px calc(var(--safe-b) + 24px); display: flex; flex-direction: column }
 .np-close { align-self: center; display: flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 18px 0 12px; border: 1px solid var(--line2); border-radius: 999px; color: var(--tx); font-weight: 700; margin-bottom: 10px }
 .np-close svg { width: 26px; height: 26px }
-.np-kicker { text-align: center; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--tx2); font-weight: 700; margin-bottom: 14px }
 .np-photo { position: relative; margin: 0; max-height: 40vh; border-radius: 22px; overflow: visible; align-self: center; width: 100% }
 .np-photo #npPhoto { width: 100%; height: 100%; object-fit: cover; border-radius: 22px; box-shadow: 0 30px 60px rgba(0, 0, 0, .6) }
 .np-cover { width: 64px; height: 64px; border-radius: 8px; flex: none; border: 1px solid var(--line) }
@@ -461,7 +460,7 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 .atxt span { color: var(--tx3); font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .chev { position: absolute; right: 118px; top: 32px; width: 22px; height: 22px; color: var(--tx3); transition: transform .2s }
 .chev svg { width: 22px; height: 22px }
-details[open] .chev { transform: rotate(90deg) }
+details[open] > summary .chev { transform: rotate(90deg) }
 .aitem .want.sm { position: absolute; top: 20px; right: 10px }
 .adesc { color: var(--tx2); margin: 0 14px 4px; line-height: 1.5 }
 .adesc.big { margin: 0 0 18px; font-size: 1.08rem }
@@ -562,13 +561,19 @@ details[open] .chev { transform: rotate(90deg) }
 .atxt b { font-size: 1.12rem }
 em.open { display: inline-flex; align-items: center; gap: 2px; margin-top: 6px; font-style: normal; font-weight: 700; font-size: .88rem; color: var(--g3) }
 .chev { position: static; width: 16px; height: 16px; color: var(--g3) } .chev svg { width: 16px; height: 16px }
-details[open] .chev { transform: rotate(90deg) }
+details[open] > summary .chev { transform: rotate(90deg) }
 .aitem .want.sm { top: 16px; right: 12px; padding: 0 12px; min-height: 44px }
 .toast { bottom: auto; top: calc(66px + env(safe-area-inset-top, 0px)) }
 .tabs a { white-space: nowrap }
 @media (min-width: 960px) { .toast { top: 90px; bottom: auto } }
 em.open { white-space: nowrap }
-@media (max-width: 374px) { .stepper li:not(.cur) { font-size: 0 } .stepper li.cur { overflow: visible } .aitem summary { padding-right: 12px; padding-bottom: 64px } .aitem .want.sm { top: auto; bottom: 12px; left: 88px; right: auto } }
+@media (max-width: 374px) { .stepper li:not(.cur) { font-size: 0 } .stepper li.cur { overflow: visible } }
+/* "Lo quiero" nunca tapa el nombre: un hueco flotante del ancho del botón hace que el texto lo rodee (o baje), con cualquier tamaño de letra */
+.aitem summary { padding-right: 12px }
+.aitem .want.sm { width: 9rem; padding: 0 8px }
+.atxt { display: block; flex: 1 }
+.atxt b, .atxt > span { display: block }
+.wsp { float: right; width: calc(9rem + 8px); height: 46px; margin-top: 4px }
 html.big .stepper li:not(.cur) { font-size: 0 } html.big .stepper li.cur { overflow: visible }
 
 /* ================= v5: music-app layout ================= */
@@ -1001,3 +1006,37 @@ body.has-mini .toast { bottom: calc(var(--tab) + var(--safe-b) + 160px) }
 .pbody > div { min-height: 0; overflow: hidden }
 .pbody .top3 { margin: 0 10px 8px }
 .plist { gap: 10px }
+
+/* paso 4: cada género se pliega; el título lleva cuántos artistas hay y cuántos van en la lista */
+.gsec { margin-top: 22px }
+.gsec > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 4px 0 10px; cursor: pointer }
+.gsec > summary::-webkit-details-marker { display: none }
+.gsec > summary .sub { margin: 0 }
+.gsec > summary .sub small b { color: var(--g3) }
+.gsec > summary > .chev { width: 26px; height: 26px; flex: none; color: var(--g3) }
+.gsec > summary > .chev svg { width: 26px; height: 26px }
+
+/* letra de la canción (solo en modo canción) */
+.np-lyr { align-self: center; min-height: 48px; margin: 12px 0 0; padding: 0 22px; border-radius: 999px; border: 1px solid var(--line2); background: rgba(0,0,0,.25); color: var(--tx); font-weight: 700; font-size: 1rem }
+.np-lyr[hidden], .np.vid .np-lyr { display: none }
+/* al cambiar de canción la foto anterior se va al instante; la nueva entra con fundido */
+#npPhoto:not(.ld), #miniCover:not(.ld) { transition: none }
+
+/* letra: panel lateral sobre el reproductor; la línea que suena se resalta y queda centrada */
+.lyr { position: fixed; inset: calc(env(safe-area-inset-top, 0px) + 10px) 0 0; z-index: 61; display: flex; flex-direction: column; background: linear-gradient(180deg, #1a1408, #000 55%); border: 1px solid rgba(236,218,142,.5); border-bottom: 0; border-radius: 26px 26px 0 0; transform: translate3d(100%, 0, 0); transition: transform .32s cubic-bezier(.32,.72,0,1) }
+.lyr.open { transform: none }
+.lyr[hidden] { display: none }
+.lyr-h { display: flex; align-items: center; gap: 10px; padding: 14px 18px 10px 10px; border-bottom: 1px solid var(--line) }
+.lyr-h div { min-width: 0; display: flex; flex-direction: column }
+.lyr-h b { font-size: 1.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.lyr-h span { color: var(--tx3); font-size: .92rem }
+.lyr-x { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 50%; color: var(--g3) }
+.lyr-x svg { width: 26px; height: 26px }
+.lyr-b { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 30vh 22px 40vh; text-align: center }
+.lyr-l { display: block; width: 100%; padding: 8px 0; font: inherit; font-size: 1.35rem; font-weight: 700; line-height: 1.35; color: var(--tx3); background: none; border: 0; transition: color .25s }
+.lyr-l.past { color: rgba(255,255,255,.28) }
+.lyr-l.on { color: var(--g3) }
+.lyr-msg, .lyr-plain { color: var(--tx2); font-size: 1.1rem; line-height: 1.6; white-space: pre-line }
+.lyr-n { margin: 0; padding: 10px 18px calc(var(--safe-b, 0px) + 14px); text-align: center; color: var(--tx3); font-size: .9rem; border-top: 1px solid var(--line) }
+.lyr-n:empty { display: none }
+@media (min-width: 960px) { .lyr { left: auto; width: min(520px, 100vw); right: 0 } }

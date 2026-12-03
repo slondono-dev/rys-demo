@@ -60,7 +60,6 @@
     <div class="np-bg" id="npBg"></div>
     <div class="np-in">
       <button class="np-close" id="npClose"><i class="grab" aria-hidden="true"></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Cerrar</button>
-      <div class="np-kicker" id="npQ"></div>
       <div class="np-mode" role="group" aria-label="Ver como"><i class="np-thumb" aria-hidden="true"></i><button id="mSong" aria-pressed="true">Canción</button><button id="mVid" aria-pressed="false">Video</button></div>
       <div class="np-art" id="npArt"><div class="np-track">
         <div class="np-pane"><figure class="np-photo" id="npFig"><img id="npPhoto" alt=""></figure></div>
@@ -80,6 +79,7 @@
         <button id="next" aria-label="Siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6v12l9-6z"/><path d="M16.4 6H19v12h-2.6z"/></svg></button>
       </div>
       <button class="np-add" id="npAdd" aria-pressed="false"></button>
+      <button class="np-lyr" id="npLyr" aria-haspopup="dialog">Ver letra</button>
       <div class="np-links"><p>Escuche la canción completa en</p>
         <div class="np-plat">
           <a class="plat yt" id="lkY" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path class="f" d="M10 9.2v5.6l4.8-2.8z"/></svg>YouTube</a>
@@ -88,6 +88,11 @@
         </div>
       </div>
     </div>
+  </section>
+  <section class="lyr" id="lyr" hidden role="dialog" aria-modal="true" aria-label="Letra de la canción">
+    <header class="lyr-h"><button class="lyr-x" id="lyrX" aria-label="Volver al reproductor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div><b id="lyrT"></b><span id="lyrA"></span></div></header>
+    <div class="lyr-b" id="lyrB"></div>
+    <p class="lyr-n" id="lyrN"></p>
   </section>
   <section class="vmodal" id="vm" hidden role="dialog" aria-modal="true" aria-label="Video">
     <div class="vm-in">
