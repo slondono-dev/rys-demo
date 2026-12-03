@@ -506,8 +506,11 @@ async function lyrics(x) {
   try {
     if (v) {
       const d = await (await fetch(`https://lrclib.net/api/get/${v[0]}`)).json()
-      const s = lrc(d.syncedLyrics)
-      L = s.length ? { s, off: v[1] } : { p: d.plainLyrics || '' }
+      // v = [id, desfase] usa los tiempos de LRCLIB; v = [id, null, [[segundo, línea]]] trae la alineación hecha contra el audio
+      // (mismas líneas que arma scripts/lyrsync.py: texto plano sin renglones vacíos)
+      const s = v[1] != null ? lrc(d.syncedLyrics)
+        : (d.plainLyrics || lrc(d.syncedLyrics).map(x => x[1]).join('\n')).split('\n').map(t => t.trim()).filter(Boolean).map(t => [0, t])
+      L = !s.length ? { p: d.plainLyrics || '' } : v[1] != null ? { s, off: v[1] } : { s, m: v[2] }
     } else {
       const q = `artist_name=${encodeURIComponent(x.a.n.replace(/^(yo me llamo|tributo a)\s+/i, ''))}&track_name=${encodeURIComponent(x.t)}`
       const r = await fetch(`https://lrclib.net/api/get?${q}`)
@@ -539,8 +542,9 @@ async function fillLyr() {
 function syncLyr() {
   const L = player.cur && LYR[player.cur.key]
   if ($('lyr').hidden || !L || !L.s) return
-  const t = audio.currentTime + L.off; let i = -1
-  while (i + 1 < L.s.length && L.s[i + 1][0] <= t) i++
+  let i = -1
+  if (L.m) { for (const [t, k] of L.m) if (t <= audio.currentTime) i = k }
+  else { const t = audio.currentTime + L.off; while (i + 1 < L.s.length && L.s[i + 1][0] <= t) i++ }
   if (i === lyrCur) return
   lyrCur = i
   $('lyrB').querySelectorAll('.lyr-l').forEach((p, k) => { p.classList.toggle('on', k === i); p.classList.toggle('past', k < i) })
