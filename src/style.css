@@ -1,5 +1,3 @@
-/* letra de RUDY (Geist, variable): la misma en todos los equipos, para textos y títulos */
-@font-face { font-family: "Geist"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("./fonts/Geist-Variable.woff2") format("woff2") }
 :root {
   --bg: #000;
   --s1: #141417;
@@ -18,7 +16,7 @@
   --tab: 66px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --serif: var(--sans);
-  --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --sans: "Lora", Georgia, "Times New Roman", serif; /* Lora (Google Fonts, index.html) para textos y títulos */
   font-size: 18px;
   color-scheme: dark;
 }
@@ -1186,9 +1184,9 @@ body[data-page="artista"]:not(.scrolled) .top::after { opacity: 0 }
 /* su lista no se aprieta cuando el reproductor está acoplado a la derecha */
 @media (min-width: 1200px) { .plist { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) } }
 
-/* un poco más gruesa que antes (textos corridos en 500), con los mismos rasgos que RUDY */
-body { font-weight: 500; font-feature-settings: "ss01", "cv11" }
-/* títulos también en Geist, en negrita como RUDY (Cormorant se veía delgada); Geist se ve más grande a igual tamaño, por eso bajan un poco */
+/* un poco más gruesa (textos corridos en 500) */
+body { font-weight: 500 }
+/* títulos en negrita y un poco más pequeños que con Cormorant */
 .h, .binfo h1, .np-meta h2, .ghead h2, .rev-body h3, .as-head h2 { font-weight: 700; letter-spacing: -.02em; line-height: 1.12 }
 .h { font-size: 1.7rem }
 .h.xl { font-size: 2.15rem }
