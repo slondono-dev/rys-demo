@@ -1201,3 +1201,6 @@ body { font-weight: 500; font-feature-settings: "ss01", "cv11" }
 .rev-body h3 { font-size: 1.6rem; margin-bottom: 10px }
 .size, .side-size span { font-weight: 700 }
 @media (min-width: 960px) { .h.xl { font-size: 2.7rem } .binfo h1 { font-size: 3.2rem } }
+/* fondo del artista: mancha de color suave (más difuminada y con borde redondeado), sin que se note el cuadro de la foto */
+.amb { -webkit-mask-image: radial-gradient(120% 95% at 30% 0%, #000 35%, transparent 85%); mask-image: radial-gradient(120% 95% at 30% 0%, #000 35%, transparent 85%) }
+.amb::before { inset: -200px; background-size: 100% 100%; filter: blur(110px) saturate(1.5) brightness(.62) }
