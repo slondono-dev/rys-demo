@@ -171,13 +171,25 @@ function vFeed() {
       <button class="btn ghost slim fit" data-playgenre="${g}">${I.play}Escuchar todo</button></div>
     <ul class="agrid2">${l.map(a => acard(a, g)).join('')}</ul>`
 }
+// Desplegable de género propio (listbox accesible): fotos de tres artistas, descripción y cuántos hay en cada género
+const gAv = (l, n) => `<span class="gav" aria-hidden="true">${l.slice(0, n).map(a => `<img src="${photo(a.s, 1)}" alt="" loading="lazy">`).join('')}</span>`
+function gPick(g) {
+  const gi = gInfo(g)
+  const opt = k => { const l = inGenre(k), on = k === g
+    return `<li role="option" id="go-${k}" data-gk="${k}" aria-selected="${on}" class="gopt${on ? ' on act' : ''}">${gAv(l, 3)}
+      <span class="gtx"><b>${gInfo(k).n}</b><small>${esc(gInfo(k).d)}</small></span><span class="gnum" aria-label="${l.length} artistas">${l.length}</span><span class="gok">${on ? I.check : ''}</span></li>` }
+  return `<div class="gdd" id="gdd">
+    <button type="button" class="gbtn" id="gbtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="glist">${gAv(inGenre(g), 3)}
+      <span class="gtx"><small>Género</small><b>${gi.n}</b></span><span class="gch">${I.chev}</span></button>
+    <ul class="glist" id="glist" role="listbox" tabindex="-1" aria-label="Elegir género" aria-activedescendant="go-${g}" hidden>${CHIPS.map(opt).join('')}</ul></div>`
+}
 function vCatalog(g) {
   g = gInfo(g) ? g : (gInfo(st.genre) ? st.genre : GENRES[0]); st.genre = g; save()
   const tbl = st.view === 'tabla' && DESK.matches
   return `<section class="catalog home2 ${tbl ? 'tbl-mode' : ''}">
     <header class="hhead"><p class="eyebrow gold-text">Artistas en eventos RYS</p><h1 class="h xl">¿A quién tenemos?</h1></header>
     <div class="search glass top-search">${I.search}<input id="aq" type="search" autocomplete="off" enterkeyhint="search" placeholder="Buscar artista o canción" aria-label="Buscar artista o canción" value="${esc(st.q)}">${clearBtn}</div>
-    <div class="gtools"><label class="gpick"><span class="vh">Género</span><select id="gsel">${CHIPS.map(k => `<option value="${k}" ${k === g ? 'selected' : ''}>${gInfo(k).n}</option>`).join('')}</select></label>
+    <div class="gtools">${gPick(g)}
     <div class="vtog" role="group" aria-label="Ver como"><button data-view="cards" aria-pressed="${!tbl}">Tarjetas</button><button data-view="tabla" aria-pressed="${tbl}">Tabla</button></div></div>
     <div id="roster">${tbl ? vTable() : vFeed()}</div>
   </section>`
@@ -211,9 +223,46 @@ function vTable() {
 function tblUpd() { const l = tblList(); $('tbody').innerHTML = trows(l); $('tcount').textContent = tcount(l.length) }
 // los filtros de la tabla se escuchan aquí (delegados) para que sobrevivan a cada redibujo
 document.addEventListener('input', e => { if (e.target.id === 'tq') { st.q = e.target.value; tblUpd() } })
+function gOpen() {
+  const b = $('gbtn'), l = $('glist'); if (!b || !l.hidden) return
+  l.hidden = false; b.setAttribute('aria-expanded', 'true')
+  // que la lista quepa en lo visible: en el celular sube la página hasta el botón y no se mete bajo la barra de abajo
+  const tabs = $('tabs').getBoundingClientRect(), end = (tabs.top > innerHeight / 2 ? tabs.top : innerHeight) - 12
+  l.style.maxHeight = ''
+  const over = l.getBoundingClientRect().bottom - end
+  if (over > 0) window.scrollBy(0, Math.min(over, b.getBoundingClientRect().top - 76))
+  l.style.maxHeight = Math.max(260, end - l.getBoundingClientRect().top) + 'px'
+  gActive(l.querySelector('[aria-selected="true"]') || l.firstElementChild); l.focus({ preventScroll: true })
+}
+function gClose(back) { const b = $('gbtn'), l = $('glist'); if (!b || l.hidden) return; l.hidden = true; b.setAttribute('aria-expanded', 'false'); if (back) b.focus() }
+function gActive(li) {
+  const l = $('glist'); l.querySelectorAll('.act').forEach(x => x.classList.remove('act'))
+  li.classList.add('act'); l.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' })
+}
+// elegir un género borra la búsqueda (aunque sea el mismo género, que no cambia el hash)
+function gChoose(k) { gClose(false); const h = '#/g/' + k; st.q = ''; if (location.hash !== h) { location.hash = h; return } render(true); $('gbtn').focus() }
+document.addEventListener('click', e => {
+  const t = e.target instanceof Element ? e.target : null; if (!t || !$('gdd')) return
+  if (t.closest('#gbtn')) return $('glist').hidden ? gOpen() : gClose(true)
+  const o = t.closest('#glist [role="option"]'); if (o) return gChoose(o.dataset.gk)
+  if (!t.closest('#gdd')) gClose(false)
+})
+// en captura: las flechas, Espacio y Esc de la lista no deben llegar a los atajos del reproductor
+document.addEventListener('keydown', e => {
+  const t = e.target
+  if (t.id === 'gbtn' && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); e.stopPropagation(); return gOpen() }
+  if (t.id !== 'glist') return
+  const opts = [...t.querySelectorAll('[role="option"]')], i = opts.indexOf(t.querySelector('.act')), go = j => gActive(opts[Math.max(0, Math.min(opts.length - 1, j))])
+  const k = e.key
+  if (k === 'Tab') return gClose(false)
+  if (k === 'ArrowDown') go(i + 1); else if (k === 'ArrowUp') go(i - 1); else if (k === 'Home') go(0); else if (k === 'End') go(opts.length - 1)
+  else if (k === 'Enter' || k === ' ') gChoose(opts[i].dataset.gk)
+  else if (k === 'Escape') gClose(true)
+  else if (k.length === 1) { const f = fold(k), n = [...opts.slice(i + 1), ...opts.slice(0, i + 1)].find(o => fold(o.querySelector('b').textContent).startsWith(f)); if (n) gActive(n) } // salta por la primera letra
+  else return
+  e.preventDefault(); e.stopPropagation()
+}, true)
 document.addEventListener('change', e => {
-  // desplegable de género: elegir uno borra la búsqueda (aunque sea el mismo género, que no cambia el hash)
-  if (e.target.id === 'gsel') { const h = '#/g/' + e.target.value; st.q = ''; if (location.hash === h) render(true); else location.hash = h; return }
   if (e.target.id !== 'tg') return
   st.genre = e.target.value; save(); history.replaceState(null, '', '#/g/' + st.genre); route = 'g/' + st.genre; tblUpd()
 })

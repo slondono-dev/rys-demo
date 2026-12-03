@@ -788,11 +788,44 @@ body { display: block } .shell { min-width: 0 }
 .home2 .top-search { margin: 0 }
 /* género: un desplegable (ya son muchos para chips) y, en PC, Tarjetas/Tabla al lado */
 .gtools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 16px }
-.gpick { position: relative; flex: 1 1 100%; max-width: 420px }
-.gpick select { width: 100%; height: 56px; padding: 0 52px 0 20px; border-radius: 16px; border: 1px solid var(--glass-b); background: var(--glass); box-shadow: var(--glass-hi); color: var(--tx); font: inherit; font-size: 1.1rem; font-weight: 700; -webkit-appearance: none; appearance: none; color-scheme: dark; cursor: pointer }
-.gpick select:focus-visible { outline: none; border-color: rgba(236,218,142,.55); box-shadow: 0 0 0 4px rgba(212,179,80,.14) }
-.gpick option { background: #1a1712; color: var(--tx) }
-.gpick::after { content: ''; position: absolute; right: 22px; top: 50%; width: 9px; height: 9px; border: solid var(--tx2); border-width: 0 2px 2px 0; transform: translateY(-70%) rotate(45deg); pointer-events: none }
+.gdd { position: relative; flex: 1 1 100%; max-width: 460px }
+.gbtn { width: 100%; display: flex; align-items: center; gap: 14px; min-height: 66px; padding: 8px 18px 8px 10px; border-radius: 18px; border: 1px solid var(--glass-b); background: var(--glass); box-shadow: var(--glass-hi); color: var(--tx); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s }
+.gbtn:hover, .gbtn[aria-expanded="true"] { border-color: rgba(236,218,142,.5) }
+.gbtn:focus-visible { outline: none; border-color: rgba(236,218,142,.6); box-shadow: 0 0 0 4px rgba(212,179,80,.16) }
+.gav { display: flex; flex: none }
+.gav img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 2px solid #17140f; background: var(--s1) }
+.gav img + img { margin-left: -16px }
+.gtx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; line-height: 1.2 }
+.gtx b { font-size: 1.12rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.gtx small { color: var(--tx3); font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.gbtn .gtx small { order: -1; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(236,218,142,.8) }
+.gch svg { width: 22px; height: 22px; color: var(--tx2); transform: rotate(90deg); transition: transform .15s }
+.gbtn[aria-expanded="true"] .gch svg { transform: rotate(-90deg) }
+.glist { position: absolute; z-index: 40; top: calc(100% + 8px); left: 0; right: 0; margin: 0; padding: 6px; list-style: none; max-height: min(76vh, 640px); overflow-y: auto; overscroll-behavior: contain; border-radius: 20px; border: 1px solid rgba(236,218,142,.22); background: #17140f; box-shadow: 0 20px 50px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.06); outline: none; animation: gIn .14s ease-out }
+.glist[hidden] { display: none }
+@keyframes gIn { from { opacity: 0; transform: translateY(-6px) } }
+.gopt { display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 8px 12px 8px 8px; border-radius: 14px; color: var(--tx2); cursor: pointer }
+.gopt + .gopt { margin-top: 2px }
+.gopt .gav img { width: 34px; height: 34px; border-color: #17140f }
+.gopt .gav img + img { margin-left: -13px }
+.gopt .gav { width: 76px }
+.gopt:hover, .gopt.act { background: rgba(255,255,255,.06); color: var(--tx) }
+.glist:focus-visible .gopt.act { box-shadow: inset 0 0 0 2px rgba(236,218,142,.55) }
+.gopt.on { background: rgba(212,179,80,.13); color: var(--tx) }
+.gopt.on b { color: #ecda8e }
+.gnum { flex: none; min-width: 36px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.08); color: var(--tx2); font-size: .85rem; font-weight: 700; text-align: center }
+.gopt.on .gnum { color: #1d1405; background: var(--brushed), var(--gold-metal) }
+.gok { flex: none; width: 22px; display: flex }
+.gok svg { width: 22px; height: 22px; color: #ecda8e; stroke-width: 2.4 }
+.glist .gtx b { white-space: normal; overflow-wrap: anywhere }
+@media (max-width: 480px) {
+  .gopt { gap: 10px; padding-right: 8px }
+  .gopt .gav { width: 60px }
+  .gopt .gav img { width: 28px; height: 28px }
+  .gopt .gav img + img { margin-left: -12px }
+  .gok, .gok svg { width: 18px; height: 18px }
+}
+@media (prefers-reduced-motion: reduce) { .glist { animation: none } .gch svg { transition: none } }
 .ghead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 28px 0 16px }
 .ghead h2 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 2.1rem; line-height: 1.05 }
 .ghead .gdesc { margin: 6px 0 0; color: var(--tx3); font-size: .95rem }
@@ -807,7 +840,8 @@ body { display: block } .shell { min-width: 0 }
   .home2 { padding-top: 32px }
   .home2 .hhead { display: none }
   .home2 .top-search { max-width: 560px }
-  .gpick { flex: 0 1 360px }
+  .gdd { flex: 0 1 400px }
+  .glist { right: auto; width: max(100%, 460px) }
   .ghead { margin-top: 36px }
   .agrid2 { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)) }
 }
@@ -1081,7 +1115,7 @@ body.has-mini .toast { bottom: calc(var(--tab) + var(--safe-b) + 160px) }
   .vtog { display: inline-grid; grid-template-columns: 1fr 1fr; margin: 0; padding: 4px; border-radius: 999px; border: 1px solid var(--line2); background: rgba(255,255,255,.05) }
   .vtog button { min-height: 38px; padding: 0 20px; border-radius: 999px; color: var(--tx2); font-weight: 700 }
   .vtog button[aria-pressed="true"] { color: #1d1405; background: var(--brushed), var(--gold-metal) }
-  .tbl-mode .top-search, .tbl-mode .gpick { display: none }
+  .tbl-mode .top-search, .tbl-mode .gdd { display: none }
   .tbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 22px 0 12px; color: var(--tx3); font-weight: 600 }
   .tbar .btn.fit { width: auto; flex: none; margin: 0; padding: 0 22px }
   #tcount { white-space: nowrap }
