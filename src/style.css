@@ -1022,11 +1022,13 @@ body.has-mini .toast { bottom: calc(var(--tab) + var(--safe-b) + 160px) }
 /* al cambiar de canción la foto anterior se va al instante; la nueva entra con fundido */
 #npPhoto:not(.ld), #miniCover:not(.ld) { transition: none }
 
-/* letra: panel lateral sobre el reproductor; la línea que suena se resalta y queda centrada */
-.lyr { position: fixed; inset: calc(env(safe-area-inset-top, 0px) + 10px) 0 0; z-index: 61; display: flex; flex-direction: column; background: linear-gradient(180deg, #1a1408, #000 55%); border: 1px solid rgba(236,218,142,.5); border-bottom: 0; border-radius: 26px 26px 0 0; transform: translate3d(100%, 0, 0); transition: transform .32s cubic-bezier(.32,.72,0,1) }
+/* letra: hoja que sube desde abajo sobre el reproductor; la línea que suena se resalta y queda centrada */
+.lyr { position: fixed; inset: calc(env(safe-area-inset-top, 0px) + 10px) 0 0; z-index: 61; display: flex; flex-direction: column; background: linear-gradient(180deg, #1a1408, #000 55%); border: 1px solid rgba(236,218,142,.5); border-bottom: 0; border-radius: 26px 26px 0 0; transform: translate3d(0, 100%, 0); transition: transform .34s cubic-bezier(.32,.72,0,1); box-shadow: 0 -18px 50px rgba(0,0,0,.75) }
 .lyr.open { transform: none }
 .lyr[hidden] { display: none }
-.lyr-h { display: flex; align-items: center; gap: 10px; padding: 14px 18px 10px 10px; border-bottom: 1px solid var(--line) }
+.lyr-h { position: relative; display: flex; align-items: center; gap: 10px; padding: 22px 18px 10px 10px; border-bottom: 1px solid var(--line); touch-action: none }
+.lyr-h .grab { position: absolute; top: 8px; left: 50%; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: rgba(236,218,142,.55) }
+.lyr.sync .lyr-b { overflow: hidden; touch-action: none }
 .lyr-h div { min-width: 0; display: flex; flex-direction: column }
 .lyr-h b { font-size: 1.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .lyr-h span { color: var(--tx3); font-size: .92rem }

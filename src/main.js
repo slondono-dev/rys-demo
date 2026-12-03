@@ -2,6 +2,7 @@ import './style.css'
 import { MUNIS, G, P, D2P, OV, ODEPT, SPECIAL, TYPES } from './data.js'
 import { ARTISTS, AU, CV } from './catalog.js'
 import HOT from './hot.json'
+import SYNC from './lyr.json'
 
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id)
@@ -492,44 +493,48 @@ function setMode(m) {
 }
 $('mSong').onclick = () => { setMode('song'); if (player.cur && audio.paused) audio.play().catch(() => { }) }
 $('mVid').onclick = () => setMode('vid')
-/* ---------- letra (panel lateral que sigue la canción) ---------- */
-// LRCLIB: gratis, sin clave, con tiempos por línea. Imitadores y tributos cantan las del original.
+/* ---------- letra (hoja que sube desde abajo; se cierra deslizando hacia abajo) ---------- */
+// LRCLIB: gratis, sin clave. Imitadores y tributos cantan las del original.
+// Solo se resalta la línea que suena si src/lyr.json trae el desfase validado contra el audio (scripts/lyrsync.py);
+// si no, se muestra la letra completa sin seguimiento: nunca una letra corrida.
 const LYR = {}
 const lrc = s => (s || '').split('\n').map(l => /^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/.exec(l.trim())).filter(Boolean).map(m => [+m[1] * 60 + +m[2], m[3]])
-// Apple no dice desde qué segundo es su fragmento de 30 s; casi siempre es el coro: arrancamos en la primera línea que se repite
-function guessOff(s) {
-  const n = {}; s.forEach(([, t]) => { if (t) n[t] = (n[t] || 0) + 1 })
-  const c = s.find(([, t]) => n[t] > 1)
-  return Math.max(0, (c ? c[0] : 30) - 1)
-}
 async function lyrics(x) {
   if (x.key in LYR) return LYR[x.key]
-  const q = `artist_name=${encodeURIComponent(x.a.n.replace(/^(yo me llamo|tributo a)\s+/i, ''))}&track_name=${encodeURIComponent(x.t)}`
-  let d = null
+  const v = SYNC[x.key]
+  let L
   try {
-    const r = await fetch(`https://lrclib.net/api/get?${q}`)
-    if (r.ok) d = await r.json()
-    if (!d || !(d.syncedLyrics || d.plainLyrics)) {
-      const l = await (await fetch(`https://lrclib.net/api/search?${q}`)).json()
-      d = l.find(y => y.syncedLyrics) || l.find(y => y.plainLyrics) || null
+    if (v) {
+      const d = await (await fetch(`https://lrclib.net/api/get/${v[0]}`)).json()
+      const s = lrc(d.syncedLyrics)
+      L = s.length ? { s, off: v[1] } : { p: d.plainLyrics || '' }
+    } else {
+      const q = `artist_name=${encodeURIComponent(x.a.n.replace(/^(yo me llamo|tributo a)\s+/i, ''))}&track_name=${encodeURIComponent(x.t)}`
+      const r = await fetch(`https://lrclib.net/api/get?${q}`)
+      let p = r.ok ? (await r.json()).plainLyrics : ''
+      if (!p) p = ((await (await fetch(`https://lrclib.net/api/search?${q}`)).json()).find(y => y.plainLyrics) || {}).plainLyrics
+      L = { p: p || '' }
     }
   } catch { return null } // sin red: no se guarda, se reintenta al volver a abrir
-  const s = d && lrc(d.syncedLyrics)
-  return (LYR[x.key] = s && s.length ? { s, off: guessOff(s) } : { p: (d && d.plainLyrics) || '' })
+  return (LYR[x.key] = L)
 }
 let lyrCur = -1
 async function fillLyr() {
   const x = player.cur, b = $('lyrB'); if (!x) return
   $('lyrT').textContent = x.t; $('lyrA').textContent = x.a.n; $('lyrN').textContent = ''; lyrCur = -1
+  $('lyr').classList.remove('sync'); b.scrollTop = 0
   b.innerHTML = '<p class="lyr-msg">Buscando la letra…</p>'
   const L = await lyrics(x)
   if (player.cur !== x) return // cambió de canción mientras buscaba
   if (L === null) b.innerHTML = '<p class="lyr-msg">No pudimos traer la letra. Revise su conexión.</p>'
   else if (L.s) {
-    b.innerHTML = L.s.map(([, t], i) => `<button class="lyr-l" data-i="${i}">${esc(t) || '♪'}</button>`).join('')
-    $('lyrN').textContent = '¿Va corrida? Toque la línea que está sonando.'
+    $('lyr').classList.add('sync')
+    b.innerHTML = L.s.map(([, t]) => `<p class="lyr-l">${esc(t) || '♪'}</p>`).join('')
     syncLyr()
-  } else b.innerHTML = L.p ? `<p class="lyr-plain">${esc(L.p)}</p>` : '<p class="lyr-msg">No encontramos la letra de esta canción.</p>'
+  } else if (L.p) {
+    b.innerHTML = `<p class="lyr-plain">${esc(L.p)}</p>`
+    $('lyrN').textContent = 'Este fragmento no trae seguimiento: aquí está la letra completa.'
+  } else b.innerHTML = '<p class="lyr-msg">No encontramos la letra de esta canción.</p>'
 }
 function syncLyr() {
   const L = player.cur && LYR[player.cur.key]
@@ -542,19 +547,38 @@ function syncLyr() {
   const el = $('lyrB').children[Math.max(0, i)]; if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' })
 }
 function openLyr() {
-  $('lyr').hidden = false; requestAnimationFrame(() => $('lyr').classList.add('open')); fillLyr(); $('lyrX').focus({ preventScroll: true })
+  const s = $('lyr'); s.style.transition = s.style.transform = ''
+  s.hidden = false; requestAnimationFrame(() => s.classList.add('open')); fillLyr(); $('lyrX').focus({ preventScroll: true })
 }
 function closeLyr() {
-  if ($('lyr').hidden) return
-  $('lyr').classList.remove('open'); setTimeout(() => { if (!$('lyr').classList.contains('open')) $('lyr').hidden = true }, 320)
+  const s = $('lyr'); if (s.hidden) return
+  s.style.transition = s.style.transform = ''
+  s.classList.remove('open'); setTimeout(() => { if (!s.classList.contains('open')) s.hidden = true }, 340)
   if (!$('np').hidden) $('npLyr').focus({ preventScroll: true })
 }
 $('npLyr').onclick = openLyr; $('lyrX').onclick = closeLyr
-// tocar la línea que suena ajusta el arranque de esa canción (se recuerda mientras dure la visita)
-$('lyrB').addEventListener('click', e => {
-  const p = e.target.closest('.lyr-l'), L = player.cur && LYR[player.cur.key]; if (!p || !L || !L.s) return
-  L.off = L.s[+p.dataset.i][0] - audio.currentTime; lyrCur = -1; syncLyr()
-})
+// deslizar hacia abajo cierra: desde la barra de arriba siempre; desde la letra cuando sigue la canción (no se desplaza a mano)
+// o cuando la letra completa ya está arriba del todo
+let ld = null
+$('lyr').addEventListener('touchstart', e => {
+  const t = e.touches[0], b = $('lyrB')
+  ld = e.touches.length === 1 && (e.target.closest('.lyr-h') || $('lyr').classList.contains('sync') || b.scrollTop <= 0) ? { y: t.clientY, x: t.clientX, t: performance.now(), dy: 0, lock: '' } : null
+}, { passive: true })
+$('lyr').addEventListener('touchmove', e => {
+  if (!ld) return
+  const t = e.touches[0], dy = t.clientY - ld.y, dx = t.clientX - ld.x
+  if (!ld.lock && Math.hypot(dx, dy) > 8) ld.lock = dy > 0 && dy > Math.abs(dx) ? 'y' : 'none'
+  if (ld.lock !== 'y') return
+  ld.dy = Math.max(0, dy); const s = $('lyr'); s.style.transition = 'none'; s.style.transform = `translate3d(0,${ld.dy}px,0)`
+}, { passive: true })
+function lyrEnd() {
+  const g = ld; ld = null
+  if (!g || g.lock !== 'y') return
+  if (g.dy > 110 || (performance.now() - g.t < 260 && g.dy > 40)) closeLyr()
+  else { const s = $('lyr'); s.style.transition = s.style.transform = '' }
+}
+$('lyr').addEventListener('touchend', lyrEnd)
+$('lyr').addEventListener('touchcancel', lyrEnd)
 function syncAdd() {
   if (!player.cur) return
   const a = player.cur.a, on = hasArt(a.s), b = $('npAdd')
