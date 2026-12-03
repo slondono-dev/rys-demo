@@ -438,7 +438,8 @@ function render(keepScroll) {
   if ((p === 'artista' && !BY[a]) || ((p === 'artistas' || p === 'g') && a && !gInfo(a))) { history.replaceState(null, '', '#/'); return render() }
   const tab = p === 'lista' ? 'lista' : p === 'evento' ? 'evento' : 'home'
   const ti = { home: 0, evento: 1, lista: 2 }[tab], top = !p || p === 'g' || p === 'evento' || p === 'lista'
-  const slide = top && lastTop && ti !== lastTi ? (ti > lastTi ? 'from-r' : 'from-l') : ''
+  const slide = artDir ? (artDir > 0 ? 'from-r' : 'from-l') : top && lastTop && ti !== lastTi ? (ti > lastTi ? 'from-r' : 'from-l') : ''
+  artDir = 0
   lastTi = ti; lastTop = top
   document.querySelectorAll('#tabs a').forEach(x => x.toggleAttribute('aria-current', x.dataset.tab === tab))
   document.querySelector('#tabs [data-tab="evento"]').href = tabHash(1) // vuelve al paso en que iba
@@ -501,12 +502,28 @@ $('back').onclick = () => {
   location.hash = location.hash.startsWith('#/artista/') ? '#/g/' + (BY[location.hash.split('/')[2]]?.g[0] || '') : '#/'
 }
 
-/* ---------- deslizar entre pestañas ---------- */
-// Artistas ⇄ Mi evento ⇄ Mis eventos: la vista sigue el dedo y, al soltar, pasa a la pestaña vecina
+/* ---------- deslizar entre pestañas y entre artistas ---------- */
+// Artistas ⇄ Mi evento ⇄ Mis eventos: la vista sigue el dedo y, al soltar, pasa a la pestaña vecina.
+// En la ficha de un artista pasa al artista vecino de la lista desde donde se abrió (en PC, con ← →)
 const TABS = ['#/', '#/evento', '#/lista']
 function tabHash(n) { return n === 1 ? '#/evento/' + st.step : TABS[n] }
+// artistas que se estaban viendo al abrir uno: los de la misma lista, tabla, fila o cartel del enlace tocado
+let artList = [], artDir = 0
+document.addEventListener('click', e => {
+  const a = e.target instanceof Element && e.target.closest('a[href^="#/artista/"]'); if (!a) return
+  const box = a.closest('ul, ol, tbody')
+  artList = box ? [...new Set([...box.querySelectorAll('a[href^="#/artista/"]')].map(x => x.getAttribute('href').split('/')[2]))] : []
+}, true)
+// d = 1 siguiente, -1 anterior; si se entró directo a la ficha, los vecinos son los de su género
+function swipeTo(d) {
+  if (document.body.dataset.page !== 'artista') { const n = lastTi + d; return n >= 0 && n < TABS.length ? tabHash(n) : '' }
+  const s = location.hash.split('/')[2], l = artList.includes(s) ? artList : inGenre(BY[s].g[0]).map(a => a.s), x = l[l.indexOf(s) + d]
+  return x ? '#/artista/' + x : ''
+}
+// entre artistas no se apilan pasos en el historial: "Volver" regresa a la lista de donde salió
+function go(to, d) { if (document.body.dataset.page === 'artista') { artDir = d; location.replace(to) } else location.hash = to }
 let sw = null
-const swipeable = t => ['home', 'g', 'evento', 'lista'].includes(document.body.dataset.page) && !t.closest('.row, .gchips, .rail, .gscroll, input, select, textarea')
+const swipeable = t => ['home', 'g', 'evento', 'lista', 'artista'].includes(document.body.dataset.page) && !t.closest('.row, .gchips, .rail, .gscroll, input, select, textarea')
 app.addEventListener('touchstart', e => {
   sw = null
   if (e.touches.length !== 1 || !swipeable(e.target)) return
@@ -517,18 +534,17 @@ app.addEventListener('touchmove', e => {
   const t = e.touches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y
   if (!sw.lock && Math.hypot(dx, dy) > 10) sw.lock = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y'
   if (sw.lock !== 'x') return
-  const n = lastTi + (dx < 0 ? 1 : -1)
-  sw.dx = n < 0 || n >= TABS.length ? dx * .2 : dx // al final no hay más pestañas: solo cede un poco
+  sw.dx = swipeTo(dx < 0 ? 1 : -1) ? dx : dx * .2 // al final no hay más: solo cede un poco
   sw.v.style.transition = 'none'; sw.v.style.animation = 'none'
   sw.v.style.transform = `translate3d(${sw.dx}px,0,0)`; sw.v.style.opacity = 1 - Math.min(.45, Math.abs(sw.dx) / innerWidth)
 }, { passive: true })
 function swipeEnd() {
   const s = sw; sw = null
   if (!s || s.lock !== 'x' || !s.v) return
-  const { dx, v } = s, n = lastTi + (dx < 0 ? 1 : -1), fast = Math.abs(dx) > 40 && performance.now() - s.t < 260
-  const go = n >= 0 && n < TABS.length && (Math.abs(dx) > Math.min(110, innerWidth * .25) || fast)
+  const { dx, v } = s, d = dx < 0 ? 1 : -1, to = swipeTo(d), fast = Math.abs(dx) > 40 && performance.now() - s.t < 260
+  const ok = to && (Math.abs(dx) > Math.min(110, innerWidth * .25) || fast)
   v.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1), opacity .22s'
-  if (go) { v.style.transform = `translate3d(${dx < 0 ? -45 : 45}vw,0,0)`; v.style.opacity = '0'; setTimeout(() => { location.hash = tabHash(n) }, 150) }
+  if (ok) { v.style.transform = `translate3d(${dx < 0 ? -45 : 45}vw,0,0)`; v.style.opacity = '0'; setTimeout(() => go(to, d), 150) }
   else { v.style.transform = ''; v.style.opacity = '' }
 }
 app.addEventListener('touchend', swipeEnd)
@@ -888,6 +904,8 @@ document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || tg.closest('input, textarea, select, [contenteditable="true"]')) return
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key
   if (k === '/') { e.preventDefault(); if ($('aq')) focusSearch(); else { location.hash = '#/'; setTimeout(focusSearch, 80) } return }
+  // en la ficha, las flechas pasan entre artistas (las canciones siguen en la barra del reproductor)
+  if ((k === 'ArrowRight' || k === 'ArrowLeft') && document.body.dataset.page === 'artista') { e.preventDefault(); const d = k === 'ArrowRight' ? 1 : -1, to = swipeTo(d); if (to) go(to, d); return }
   if (!player.cur) return
   if (k === ' ' && !tg.closest('button, a, summary')) { e.preventDefault(); toggle() }
   else if (k === 'ArrowRight') { e.preventDefault(); step(1) }
