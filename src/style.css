@@ -786,8 +786,13 @@ body { display: block } .shell { min-width: 0 }
 .home2 .hhead { padding-top: 6px }
 .home2 .hhead .h { margin: 4px 0 16px }
 .home2 .top-search { margin: 0 }
-.gbar2 { margin: 16px calc(var(--pad) * -1) 0 }
-.gbar2 .gchips { padding: 0 var(--pad); flex-wrap: nowrap; overflow-x: auto }
+/* género: un desplegable (ya son muchos para chips) y, en PC, Tarjetas/Tabla al lado */
+.gtools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 16px }
+.gpick { position: relative; flex: 1 1 100%; max-width: 420px }
+.gpick select { width: 100%; height: 56px; padding: 0 52px 0 20px; border-radius: 16px; border: 1px solid var(--glass-b); background: var(--glass); box-shadow: var(--glass-hi); color: var(--tx); font: inherit; font-size: 1.1rem; font-weight: 700; -webkit-appearance: none; appearance: none; color-scheme: dark; cursor: pointer }
+.gpick select:focus-visible { outline: none; border-color: rgba(236,218,142,.55); box-shadow: 0 0 0 4px rgba(212,179,80,.14) }
+.gpick option { background: #1a1712; color: var(--tx) }
+.gpick::after { content: ''; position: absolute; right: 22px; top: 50%; width: 9px; height: 9px; border: solid var(--tx2); border-width: 0 2px 2px 0; transform: translateY(-70%) rotate(45deg); pointer-events: none }
 .ghead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 28px 0 16px }
 .ghead h2 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 2.1rem; line-height: 1.05 }
 .ghead .gdesc { margin: 6px 0 0; color: var(--tx3); font-size: .95rem }
@@ -802,8 +807,7 @@ body { display: block } .shell { min-width: 0 }
   .home2 { padding-top: 32px }
   .home2 .hhead { display: none }
   .home2 .top-search { max-width: 560px }
-  .gbar2 { margin: 18px 0 0 }
-  .gbar2 .gchips { padding: 0; -webkit-mask-image: none; mask-image: none; flex-wrap: wrap }
+  .gpick { flex: 0 1 360px }
   .ghead { margin-top: 36px }
   .agrid2 { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)) }
 }
@@ -1074,10 +1078,10 @@ body.has-mini .toast { bottom: calc(var(--tab) + var(--safe-b) + 160px) }
   .keys dd { margin: 0; align-self: center }
 
   /* catálogo: tarjetas o tabla */
-  .vtog { display: inline-grid; grid-template-columns: 1fr 1fr; margin: 18px 0 0; padding: 4px; border-radius: 999px; border: 1px solid var(--line2); background: rgba(255,255,255,.05) }
+  .vtog { display: inline-grid; grid-template-columns: 1fr 1fr; margin: 0; padding: 4px; border-radius: 999px; border: 1px solid var(--line2); background: rgba(255,255,255,.05) }
   .vtog button { min-height: 38px; padding: 0 20px; border-radius: 999px; color: var(--tx2); font-weight: 700 }
   .vtog button[aria-pressed="true"] { color: #1d1405; background: var(--brushed), var(--gold-metal) }
-  .tbl-mode .top-search, .tbl-mode .gbar2 { display: none }
+  .tbl-mode .top-search, .tbl-mode .gpick { display: none }
   .tbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 22px 0 12px; color: var(--tx3); font-weight: 600 }
   .tbar .btn.fit { width: auto; flex: none; margin: 0; padding: 0 22px }
   #tcount { white-space: nowrap }
@@ -1130,7 +1134,7 @@ body.has-mini .toast { bottom: calc(var(--tab) + var(--safe-b) + 160px) }
   body.dock .tbl .ttag { display: none }
 }
 /* PC: más aire entre el buscador y las categorías (el campo sobresale de su caja, por eso el margen es mayor) */
-@media (min-width: 960px) { .home2 .gbar2 { margin-top: 34px } .home2 .gbar2 .gchips { gap: 10px } }
+@media (min-width: 960px) { .home2 .gtools { margin-top: 34px } }
 /* ficha: los géneros del artista llevan a su categoría */
 .glink { color: inherit; text-decoration: underline; text-decoration-color: rgba(236,218,142,.4); text-underline-offset: 3px }
 .glink:hover { color: var(--g3) }

@@ -177,8 +177,8 @@ function vCatalog(g) {
   return `<section class="catalog home2 ${tbl ? 'tbl-mode' : ''}">
     <header class="hhead"><p class="eyebrow gold-text">Artistas en eventos RYS</p><h1 class="h xl">¿A quién tenemos?</h1></header>
     <div class="search glass top-search">${I.search}<input id="aq" type="search" autocomplete="off" enterkeyhint="search" placeholder="Buscar artista o canción" aria-label="Buscar artista o canción" value="${esc(st.q)}">${clearBtn}</div>
-    <nav class="gbar2" aria-label="Géneros"><div class="gchips">${CHIPS.map(k => { const on = k === g && !st.q; return `<a href="#/g/${k}" class="gchip ${on ? 'on' : ''}" ${on ? 'aria-current="true"' : ''}>${gInfo(k).n}</a>` }).join('')}</div></nav>
-    <div class="vtog" role="group" aria-label="Ver como"><button data-view="cards" aria-pressed="${!tbl}">Tarjetas</button><button data-view="tabla" aria-pressed="${tbl}">Tabla</button></div>
+    <div class="gtools"><label class="gpick"><span class="vh">Género</span><select id="gsel">${CHIPS.map(k => `<option value="${k}" ${k === g ? 'selected' : ''}>${gInfo(k).n}</option>`).join('')}</select></label>
+    <div class="vtog" role="group" aria-label="Ver como"><button data-view="cards" aria-pressed="${!tbl}">Tarjetas</button><button data-view="tabla" aria-pressed="${tbl}">Tabla</button></div></div>
     <div id="roster">${tbl ? vTable() : vFeed()}</div>
   </section>`
 }
@@ -212,6 +212,8 @@ function tblUpd() { const l = tblList(); $('tbody').innerHTML = trows(l); $('tco
 // los filtros de la tabla se escuchan aquí (delegados) para que sobrevivan a cada redibujo
 document.addEventListener('input', e => { if (e.target.id === 'tq') { st.q = e.target.value; tblUpd() } })
 document.addEventListener('change', e => {
+  // desplegable de género: elegir uno borra la búsqueda (aunque sea el mismo género, que no cambia el hash)
+  if (e.target.id === 'gsel') { const h = '#/g/' + e.target.value; st.q = ''; if (location.hash === h) render(true); else location.hash = h; return }
   if (e.target.id !== 'tg') return
   st.genre = e.target.value; save(); history.replaceState(null, '', '#/g/' + st.genre); route = 'g/' + st.genre; tblUpd()
 })
@@ -377,9 +379,9 @@ function render(keepScroll) {
   document.body.dataset.page = p || 'home'; document.body.classList.toggle('is-sub', sub)
   if (isNew) {
     if (!keepScroll) window.scrollTo(0, 0); route = h
-    const h1 = app.querySelector('h1'); if (h1) { h1.tabIndex = -1; if (navs > 0) h1.focus({ preventScroll: true }); document.title = h1.textContent.replace(/\s+/g, ' ').trim() + ' · RYS Eventos' } ; centerChip()
+    const h1 = app.querySelector('h1'); if (h1) { h1.tabIndex = -1; if (navs > 0) h1.focus({ preventScroll: true }); document.title = h1.textContent.replace(/\s+/g, ' ').trim() + ' · RYS Eventos' }
   }
-  const aq = $('aq'); if (aq) aq.addEventListener('input', () => { st.q = aq.value; $('roster').innerHTML = vFeed(); document.querySelectorAll('.gchip').forEach(c => { const on = !st.q && c.getAttribute('href') === '#/g/' + st.genre; c.classList.toggle('on', on); c.toggleAttribute('aria-current', on) }) })
+  const aq = $('aq'); if (aq) aq.addEventListener('input', () => { st.q = aq.value; $('roster').innerHTML = vFeed() })
   if (p === 'artista') loadTop(BY[a])
   if (p === 'evento' && st.step === 0) { const q = $('q'); q.addEventListener('input', search); q.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('res').querySelector('button'); if (b) b.click() } }) }
 }
@@ -399,7 +401,6 @@ window.addEventListener('hashchange', () => {
   if (stack.length > 1 && stack[stack.length - 2] === h) stack.pop(); else stack.push(h)
   render(gchg); if (gchg) { const b = document.querySelector('.gtitle'); if (b && window.scrollY > b.offsetTop - 120) window.scrollTo({ top: b.offsetTop - 130 }) }
 })
-function centerChip() { const on = document.querySelector('.gchip.on'), sc = on && on.parentElement; if (sc) sc.scrollLeft = on.offsetLeft - (sc.clientWidth - on.offsetWidth) / 2 }
 const goStep = n => { location.hash = `#/evento/${n}` }
 $('back').onclick = () => {
   if (stack.length > 1) { history.back(); return }
