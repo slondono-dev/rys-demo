@@ -26,7 +26,6 @@ const I = {
   x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   chev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
   pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11A6.5 6.5 0 0 1 18.5 10C18.5 15 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/></svg>',
-  wa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-2-2l.8-1-1-2z"/></svg>',
   search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>'
 }
 
@@ -311,8 +310,7 @@ function vArtist(s) {
     <div class="banner"><img src="${photo(a.s)}" alt="" class="bg"><div class="bfade"></div>
       <div class="binfo"><img src="${photo(a.s, 'm')}" alt="Foto de ${esc(a.n)}" class="bpic">
         <div><p class="eyebrow">${a.g.map(g => `<a class="glink" href="#/g/${g}">${G[g].n}</a>`).join(' · ')}</p><h1>${esc(a.n)}</h1><p class="adesc big">${esc(a.d)}</p>
-        <div class="acts"><button class="btn primary slim" data-play="${a.s}:0" data-q="top:${a.s}">${I.play}<span>${a.songs[0].p ? 'Escuchar' : 'Ver'}</span></button>${wantBtn(a, 'btn ghost slim')}</div>
-        <a class="btn wa-line slim" href="${waArtist(a)}" target="_blank" rel="noopener">${I.wa}Cotizar por WhatsApp</a></div></div></div>
+        <div class="acts"><button class="btn primary slim" data-play="${a.s}:0" data-q="top:${a.s}">${I.play}<span>${a.songs[0].p ? 'Escuchar' : 'Ver'}</span></button>${wantBtn(a, 'btn ghost slim')}</div></div></div></div>
     <section class="block"><h2 class="sub">${a.songs[0].p ? 'Canciones populares' : 'En video'}</h2><ol class="songs top3" id="toplist">${topRows(a)}</ol></section>
     ${a.g.length > 1 && a.songs.some(x => x.g) ? a.g.map(g => `<section class="block"><h2 class="sub">En ${G[g].n.toLowerCase()}</h2><ol class="songs top3">${keysIn(a, g).map((k, i) => songRow(SONGS[k], i + 1, `${a.s}|${g}`)).join('')}</ol></section>`).join('') : ''}
     ${others.length ? shelf('a-o', '', 'Más de ' + G[a.g[0]].n.toLowerCase(), others.map(x => acard(x, a.g[0])).join(''), 'artists') : ''}
@@ -336,11 +334,6 @@ function closeVideo() {
   setTimeout(() => { $('vm').hidden = true; $('vmF').src = 'about:blank' }, 250)
   if (vmOpener && document.contains(vmOpener)) vmOpener.focus({ preventScroll: true })
 }
-const RYS_WA = '573117410242' // WhatsApp público de Grupo RYS (Facebook)
-const evTxt = () => `${st.type ? TYPES[st.type][0].toLowerCase() : 'un evento'}${st.place ? ' en ' + st.place.m + ' (' + st.place.d + ')' : ''}`
-const listTxt = () => `Hola RYS, quiero cotizar artistas para ${evTxt()}.\n\nMe gustaría:\n${picked().map(a => `• ${a.n} (${G[a.g[0]].n})`).join('\n')}`
-const waLink = () => `https://wa.me/${RYS_WA}?text=${encodeURIComponent(listTxt())}`
-const waArtist = a => `https://wa.me/${RYS_WA}?text=${encodeURIComponent(`Hola RYS, quiero cotizar a ${a.n} para ${evTxt()}.`)}`
 // Mi lista: cada artista arranca plegado; la flecha muestra sus canciones y el nombre lleva a su página
 const listOpen = new Set()
 function vList() {
@@ -357,10 +350,7 @@ function vList() {
     <div class="pbody" id="pl-${a.s}"><div><ol class="songs top3">${a.songs.map((_, i) => songRow(SONGS[`${a.s}:${i}`], i + 1)).join('')}</ol></div></div>
   </li>` }).join('')}</ul>
   <div class="endnote">
-    <a class="btn wa" href="${waLink()}" target="_blank" rel="noopener">${I.wa}Cotizar por WhatsApp</a>
     <button class="btn ghost" data-edit="1">Agregar más artistas</button>
-    <button class="btn ghost pc" data-copy="1">Copiar lista</button>
-    <button class="btn ghost pc" data-print="1">Imprimir o PDF</button>
   </div>`
 }
 
@@ -854,8 +844,6 @@ document.addEventListener('click', e => {
   if (d.view) { st.view = d.view; save(); render(true); return }
   if (d.sort) { st.sort = d.sort; $('roster').innerHTML = vTable(); return }
   if (d.playtbl) { const l = tblList().map(a => firstIn(a, st.genre)); if (l.length) { play(l, 0, 'tabla'); openNP() } return }
-  if (d.copy) { navigator.clipboard.writeText(listTxt()).then(() => toast('Lista copiada'), () => toast('No se pudo copiar la lista')); return }
-  if (d.print) { window.print(); return }
   if (d.playall) { const l = listSongs(); if (l.length) { play(l, 0, 'list'); openNP() } return }
   if (d.playgenre) { const l = inGenre(d.playgenre).map(a => firstIn(a, d.playgenre)); play(l, 0, 'g:' + d.playgenre); openNP(); return }
   if (d.play) {
