@@ -1153,3 +1153,5 @@ body { display: block } .shell { min-width: 0 }
 .sticky { display: flex; justify-content: center; pointer-events: none }
 .sticky:empty, .sticky::before { display: none }
 .sticky .btn { width: auto; min-width: min(100%, 320px); pointer-events: auto; box-shadow: 0 1px 0 rgba(255,245,210,.6) inset, 0 12px 30px rgba(0,0,0,.75) }
+/* tabla: el encabezado se pega arriba del todo (en PC no hay barra superior en el catálogo) */
+@media (min-width: 960px) { .tbl thead th { top: 0 } }
