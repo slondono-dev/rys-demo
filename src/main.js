@@ -100,21 +100,25 @@ function syncWant(s) {
     const li = b.closest('.aitem'); if (li) li.classList.toggle('on', hasArt(s))
   })
   document.querySelectorAll('.gsec').forEach(d => { if (inGenre(d.dataset.gs).some(a => a.s === s)) d.querySelector(':scope > summary > h2').outerHTML = gHead(d.dataset.gs) })
-  const f = $('fin'); if (f) f.innerHTML = finBtn()
+  const f = document.querySelector('[data-finish]'); if (f) f.outerHTML = finBtn()
 }
-// sin alertas al agregar o quitar: el botón mismo cambia a "En mi lista"
-function toggleArt(s) {
-  st.arts = hasArt(s) ? st.arts.filter(x => x !== s) : [...st.arts, s]
+function toggleArt(s, quiet) {
+  if (hasArt(s)) {
+    st.arts = st.arts.filter(x => x !== s)
+    if (!quiet) toast(`Quitamos a ${BY[s].n}`, () => { toggleArt(s, true); syncWant(s) })
+  } else { st.arts.push(s); if (!quiet) toast(`${BY[s].n} está en su lista`) }
   save(); updateCount(); syncAdd()
 }
 
 /* ---------- UI bits ---------- */
-// aviso discreto: solo para el tamaño de letra y cuando la música no carga
 let toastT
-function toast(t) {
-  const el = $('toast'); el.textContent = t
-  el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2200)
+let undoFn = null
+function toast(t, undo) {
+  const el = $('toast'); undoFn = undo || null
+  el.innerHTML = esc(t) + (undo ? '<button id="undo">Deshacer</button>' : '')
+  el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), undo ? 4000 : 1800)
 }
+$('toast').addEventListener('click', e => { if (e.target.id === 'undo' && undoFn) { undoFn(); undoFn = null; $('toast').classList.remove('on') } })
 function updateCount() { const n = st.arts.length, c = $('count'); if (!c) return; c.hidden = !n; c.textContent = n; $('countTxt').textContent = n ? `, ${n} artistas` : '' }
 const isNow = k => player.cur && player.cur.key === k
 const eq = '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>'
@@ -288,9 +292,10 @@ function vEvent() {
     <p class="lead small">Ya marcamos los que más gustan allá. Toque un género para quitarlo o agregarlo.</p>
     <ul class="genres">${byWeight(w).map(g => { const on = st.sel.includes(g); return `<li><button class="genre ${on ? 'on' : ''}" data-g="${g}" aria-pressed="${on}">
       ${faces(inGenre(g), 3)}<span class="gtxt"><b>${G[g].n}</b><span>${w[g] >= 75 ? 'Favorito allá · ' : ''}${inGenre(g).length} ${inGenre(g).length === 1 ? 'artista' : 'artistas'}</span></span><span class="tick">${on ? I.check : ''}</span></button></li>` }).join('')}</ul>
-    <div class="sticky">${st.sel.length ? '<button class="btn primary" data-step="3">Siguiente: ver los artistas</button>' : ''}</div>`
+    <div class="sticky"><button class="btn primary" data-step="3" ${st.sel.length ? '' : 'disabled'}>${st.sel.length ? 'Siguiente: ver los artistas' : 'Escoja al menos un género'}</button></div>`
   const gs = byWeight(w).filter(g => st.sel.includes(g))
   return `${stepper()}<h1 class="h">Los artistas para ${esc(st.place.m)}</h1>
+    <p class="lead small">Toque un artista para oír sus 3 canciones más conocidas. Marque <b>Lo quiero</b> en los que le gustaría cotizar.</p>
     ${gs.map(g => { const l = inGenre(g); return `<details class="gsec" data-gs="${g}" ${gClosed.has(g) ? '' : 'open'}>
     <summary>${gHead(g)}<i class="chev" aria-hidden="true">${I.chev}</i></summary>
     <ul class="alist">${l.map(a => `<li class="aitem ${hasArt(a.s) ? 'on' : ''}">
@@ -302,15 +307,14 @@ function vEvent() {
       </details>
       ${wantBtn(a, 'sm')}
     </li>`).join('')}</ul></details>` }).join('')}
-    <div class="sticky" id="fin">${finBtn()}</div>`
+    <div class="sticky">${finBtn()}</div>`
 }
 // título de cada género del paso 4 (con cuántos van en la lista) y botón de abajo: se redibujan solos al marcar "Lo quiero"
 function gHead(g) {
-  const on = inGenre(g).filter(a => hasArt(a.s)).length
-  return `<h2 class="sub">${G[g].n}${on ? `<small><b>${on} en su lista</b></small>` : ''}</h2>`
+  const l = inGenre(g), on = l.filter(a => hasArt(a.s)).length
+  return `<h2 class="sub">${G[g].n}<small>${G[g].d} · ${l.length} ${l.length === 1 ? 'artista' : 'artistas'}${on ? ` · <b>${on} en su lista</b>` : ''}</small></h2>`
 }
-// sin nada marcado no se muestra (antes era una barra apagada que tapaba la lista)
-const finBtn = (n = st.arts.length) => n ? `<button class="btn primary" data-finish="1">Ver mi lista · ${n} ${n === 1 ? 'artista' : 'artistas'}</button>` : ''
+const finBtn = (n = st.arts.length) => `<button class="btn primary" data-finish="1" ${n ? '' : 'disabled'}>${n ? `Ver mi lista · ${n} ${n === 1 ? 'artista' : 'artistas'}` : 'Marque al menos un artista'}</button>`
 
 function jsonp(u) {
   return new Promise((res, rej) => {
@@ -352,7 +356,7 @@ function vArtist(s) {
   const a = BY[s]; if (!a) return vCatalog()
   const others = inGenre(a.g[0]).filter(x => x !== a)
   return `<section class="artist2">
-    <div class="banner">
+    <div class="banner"><img src="${photo(a.s)}" alt="" class="bg"><div class="bfade"></div>
       <div class="binfo"><img src="${photo(a.s, 'm')}" alt="Foto de ${esc(a.n)}" class="bpic">
         <div><p class="eyebrow">${a.g.map(g => `<a class="glink" href="#/g/${g}">${G[g].n}</a>`).join(' · ')}</p><h1>${esc(a.n)}</h1><p class="adesc big">${esc(a.d)}</p>
         <div class="acts"><button class="btn primary slim" data-play="${a.s}:0" data-q="top:${a.s}">${I.play}<span>${a.songs[0].p ? 'Escuchar' : 'Ver'}</span></button>${wantBtn(a, 'btn ghost slim')}</div></div></div></div>
@@ -419,7 +423,6 @@ function render(keepScroll) {
   const sub = p === 'artista' || (p === 'evento' && st.step > 0)
   const isNew = h !== route
   $('back').hidden = !sub
-  if (p === 'artista') ambient(player.cur && player.cur.a.s === a ? cover(player.cur.c, 300) : photo(a, 'm'))
   document.body.dataset.page = p || 'home'; document.body.classList.toggle('is-sub', sub)
   if (isNew) {
     if (!keepScroll) window.scrollTo(0, 0); route = h
@@ -429,10 +432,6 @@ function render(keepScroll) {
   if (p === 'artista') loadTop(BY[a])
   if (p === 'evento' && st.step === 0) { const q = $('q'); q.addEventListener('input', search); q.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('res').querySelector('button'); if (b) b.click() } }) }
 }
-// ficha del artista como en YouTube Music: su foto difuminada pinta toda la parte de arriba (también detrás de "Volver")
-// y pasa a la portada de la canción del artista que esté sonando
-const ambient = u => { $('amb').style.backgroundImage = `url("${u}")` }
-addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 8), { passive: true })
 function search() {
   const q = fold($('q').value.trim()), r = $('res')
   if (q.length < 2) { r.innerHTML = ''; $('resN').textContent = ''; return }
@@ -524,7 +523,6 @@ function load(x) {
   pic($('npPhoto'), photo(x.a.s)); $('npCover').src = cover(x.c, 400)
   $('npLyr').hidden = !x.p; if (x.p) lyrics(x); if (!$('lyr').hidden) x.p ? fillLyr() : closeLyr()
   $('npBg').style.backgroundImage = `url(${cover(x.c, 300)})`
-  if (location.hash === '#/artista/' + x.a.s) ambient(cover(x.c, 300))
   $('npT').textContent = x.t; $('npA').textContent = x.a.n; $('npA').href = `#/artista/${x.a.s}`
   $('npY').textContent = ''
   const qs = encodeURIComponent(`${x.a.n} ${x.t}`)
@@ -721,6 +719,7 @@ on('pause', () => { if (npMode !== 'vid') setPP(false) })
 on('ended', () => {
   if (player.idx < player.queue.length - 1) return step(1)
   setPP(false); player.done = true
+  if (player.queue.length > 1) { toast('Terminó la lista. Toque ▶ para oírla de nuevo.') }
 })
 on('playing', () => { fails = 0 })
 on('error', () => {
@@ -879,8 +878,9 @@ document.addEventListener('click', e => {
   }
   if (d.m) {
     const changed = !st.place || st.place.m !== d.m || st.place.d !== d.d
+    const prev = { place: st.place, sel: st.sel, removed: st.removed }
     st.place = { m: d.m, d: d.d }
-    if (changed) st.sel = null
+    if (changed) { st.sel = null; st.removed = []; if (prev.place && prev.sel) toast(`Cambió a ${d.m}`, () => { Object.assign(st, prev); save(); updateCount(); render() }) }
     save(); updateCount(); goStep(1); return
   }
   if (d.step) { goStep(+d.step); return }
