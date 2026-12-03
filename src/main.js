@@ -66,7 +66,7 @@ const save = () => { ['place', 'type', 'sel', 'arts', 'big', 'genre', 'view'].fo
 
 // los perfiles regionales usan géneros amplios; los llevamos a los géneros que maneja RYS
 // trova e imitadores no salen en los perfiles: quedan como opción, sin marcarse solos
-const MAP = { popular: ['popular'], tropical: ['tropical', 'cumbia', 'salsa', 'merengue'], parrandera: ['parrandera'], vallenato: ['vallenato'], urbano: ['reggaeton'], trova: [], imitadores: [] }
+const MAP = { popular: ['popular'], tropical: ['tropical', 'cumbia', 'merengue', 'pacifico'], salsa: ['salsa'], parrandera: ['parrandera'], vallenato: ['vallenato'], urbano: ['reggaeton'], trova: [], imitadores: [] }
 function profile(p) {
   let key = D2P[p.d] || 'antioquia'
   for (const k in OV) if (ODEPT[k].includes(p.m) || (ODEPT[k].includes(p.d) && OV[k].includes(p.m))) key = k
