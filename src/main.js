@@ -100,7 +100,7 @@ function syncWant(s) {
     const li = b.closest('.aitem'); if (li) li.classList.toggle('on', hasArt(s))
   })
   document.querySelectorAll('.gsec').forEach(d => { if (inGenre(d.dataset.gs).some(a => a.s === s)) d.querySelector(':scope > summary > h2').outerHTML = gHead(d.dataset.gs) })
-  const f = document.querySelector('[data-finish]'); if (f) f.outerHTML = finBtn()
+  const f = $('fin'); if (f) f.innerHTML = finBtn()
 }
 function toggleArt(s, quiet) {
   if (hasArt(s)) {
@@ -292,10 +292,9 @@ function vEvent() {
     <p class="lead small">Ya marcamos los que más gustan allá. Toque un género para quitarlo o agregarlo.</p>
     <ul class="genres">${byWeight(w).map(g => { const on = st.sel.includes(g); return `<li><button class="genre ${on ? 'on' : ''}" data-g="${g}" aria-pressed="${on}">
       ${faces(inGenre(g), 3)}<span class="gtxt"><b>${G[g].n}</b><span>${w[g] >= 75 ? 'Favorito allá · ' : ''}${inGenre(g).length} ${inGenre(g).length === 1 ? 'artista' : 'artistas'}</span></span><span class="tick">${on ? I.check : ''}</span></button></li>` }).join('')}</ul>
-    <div class="sticky"><button class="btn primary" data-step="3" ${st.sel.length ? '' : 'disabled'}>${st.sel.length ? 'Siguiente: ver los artistas' : 'Escoja al menos un género'}</button></div>`
+    <div class="sticky">${st.sel.length ? '<button class="btn primary" data-step="3">Siguiente: ver los artistas</button>' : ''}</div>`
   const gs = byWeight(w).filter(g => st.sel.includes(g))
   return `${stepper()}<h1 class="h">Los artistas para ${esc(st.place.m)}</h1>
-    <p class="lead small">Toque un artista para oír sus 3 canciones más conocidas. Marque <b>Lo quiero</b> en los que le gustaría cotizar.</p>
     ${gs.map(g => { const l = inGenre(g); return `<details class="gsec" data-gs="${g}" ${gClosed.has(g) ? '' : 'open'}>
     <summary>${gHead(g)}<i class="chev" aria-hidden="true">${I.chev}</i></summary>
     <ul class="alist">${l.map(a => `<li class="aitem ${hasArt(a.s) ? 'on' : ''}">
@@ -307,14 +306,15 @@ function vEvent() {
       </details>
       ${wantBtn(a, 'sm')}
     </li>`).join('')}</ul></details>` }).join('')}
-    <div class="sticky">${finBtn()}</div>`
+    <div class="sticky" id="fin">${finBtn()}</div>`
 }
 // título de cada género del paso 4 (con cuántos van en la lista) y botón de abajo: se redibujan solos al marcar "Lo quiero"
 function gHead(g) {
-  const l = inGenre(g), on = l.filter(a => hasArt(a.s)).length
-  return `<h2 class="sub">${G[g].n}<small>${G[g].d} · ${l.length} ${l.length === 1 ? 'artista' : 'artistas'}${on ? ` · <b>${on} en su lista</b>` : ''}</small></h2>`
+  const on = inGenre(g).filter(a => hasArt(a.s)).length
+  return `<h2 class="sub">${G[g].n}${on ? `<small><b>${on} en su lista</b></small>` : ''}</h2>`
 }
-const finBtn = (n = st.arts.length) => `<button class="btn primary" data-finish="1" ${n ? '' : 'disabled'}>${n ? `Ver mi lista · ${n} ${n === 1 ? 'artista' : 'artistas'}` : 'Marque al menos un artista'}</button>`
+// sin nada marcado no se muestra (antes era una barra apagada que tapaba la lista)
+const finBtn = (n = st.arts.length) => n ? `<button class="btn primary" data-finish="1">Ver mi lista · ${n} ${n === 1 ? 'artista' : 'artistas'}</button>` : ''
 
 function jsonp(u) {
   return new Promise((res, rej) => {
