@@ -25,8 +25,12 @@ jobs:
       - run: npm ci
       - run: npm run build
       - uses: actions/configure-pages@v6
+      # one artifact per attempt: a re-run otherwise finds two "github-pages" artifacts and fails
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+          name: github-pages-${{ github.run_attempt }}
       - id: d
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
